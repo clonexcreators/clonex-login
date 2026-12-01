@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EmberOS — Verify Clone Ownership</title>
+<link rel="icon" href="/favicon.svg" />
+<style>
+  /* clonex design language: dark ink, Inter, cobalt accent */
+  :root {
+    --ink: #0b0b0d; --panel: rgba(255,255,255,.045); --line: rgba(255,255,255,.12);
+    --fg: #f4f4f2; --muted: #8a8d93; --accent: #5da3ff; --hot: #ff3d8b; --ok: #58d38c;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: radial-gradient(1200px 700px at 50% -10%, #101725 0%, var(--ink) 60%);
+    color: var(--fg); font: 15px/1.5 Inter, -apple-system, "Segoe UI", sans-serif;
+    display: grid; place-items: center; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 28px; backdrop-filter: blur(14px);
+  }
+  .micro { font-size: .6875rem; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: 1.25rem; margin: .5rem 0 0; }
+  .clone { font-size: 2.2rem; font-weight: 700; letter-spacing: -.02em; margin: .25rem 0 .75rem; }
+  p { color: var(--muted); margin: .4rem 0; }
+  .msgbox {
+    margin: 14px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px;
+    color: var(--muted); font-size: .8rem; word-break: break-word;
+  }
+  button {
+    width: 100%; margin-top: 14px; padding: 13px 18px; border: 0; border-radius: 999px;
+    background: var(--accent); color: #06122a; font-weight: 700; font-size: .95rem;
+    letter-spacing: .04em; cursor: pointer;
+  }
+  button:disabled { opacity: .45; cursor: default; }
+  .status { margin-top: 14px; font-size: .85rem; min-height: 1.4em; }
+  .status.err { color: var(--hot); }
+  .status.ok { color: var(--ok); }
+  .provider { margin-top: 8px; font-size: .7rem; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="micro">EmberOS · Clone Verification</div>
+    <h1>Verify ownership of</h1>
+    <div class="clone" id="cloneLabel">CloneX</div>
+    <p>EmberOS wants to load this clone's 3D traits. Sign one message with the wallet that
+    holds it — the signature proves ownership to the CloneX asset server. No transaction,
+    no gas.</p>
+    <div class="msgbox" id="preview">Connect your wallet to build the message…</div>
+    <button id="signBtn">CONNECT WALLET &amp; SIGN</button>
+    <div class="status" id="status"></div>
+    <div class="provider" id="providerLine"></div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var qs = new URLSearchParams(location.search);
+  var tokenId = (qs.get('tokenId') || '').trim();
+  var state = (qs.get('state') || '').trim();
+  // Redirect target is HARDCODED — this page only ever hands results to EmberOS.
+  // (Never taken from the URL, so it can't be pointed at an attacker's handler.)
+  var REDIRECT = 'cloneos://sign/callback';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var setStatus = function (text, cls) {
+    var el = $('status'); el.textContent = text; el.className = 'status ' + (cls || '');
+  };
+
+  // tokenId must be a real CloneX token (0..19999); state is the EmberOS CSRF token.
+  if (!/^\d{1,5}$/.test(tokenId) || Number(tokenId) > 19999 || !state) {
+    $('cloneLabel').textContent = 'Invalid request';
+    $('signBtn').disabled = true;
+    setStatus('Missing or invalid tokenId/state — start again from EmberOS.', 'err');
+    return;
+  }
+  $('cloneLabel').textContent = 'CloneX · token #' + tokenId;
+
+  // ── provider detection ────────────────────────────────────────────────────
+  // Multi-wallet browsers (Brave, Phantom+MetaMask, Rabby…) make bare
+  // window.ethereum unreliable: it can be a non-responsive proxy and
+  // eth_requestAccounts hangs forever (the bug this version fixes). Selection:
+  //   1. EIP-6963 announced providers (modern standard) — prefer MetaMask
+  //   2. window.ethereum.providers array — prefer isMetaMask
+  //   3. window.ethereum as-is
+  // (Same priority as gm-login / storymode getInjectedProvider, plus 6963.)
+  var announced = []; // {info:{name,rdns}, provider}
+  window.addEventListener('eip6963:announceProvider', function (e) {
+    try { if (e.detail && e.detail.provider) announced.push(e.detail); } catch (_) {}
+  });
+  try { window.dispatchEvent(new Event('eip6963:requestProvider')); } catch (_) {}
+
+  function pickProvider() {
+    if (announced.length > 0) {
+      var mm6963 = null;
+      for (var i = 0; i < announced.length; i++) {
+        var d = announced[i];
+        var rdns = (d.info && d.info.rdns) || '';
+        if (rdns === 'io.metamask' || /metamask/i.test((d.info && d.info.name) || '')) { mm6963 = d; break; }
+      }
+      var chosen = mm6963 || announced[0];
+      return { provider: chosen.provider, name: (chosen.info && chosen.info.name) || 'Injected Wallet' };
+    }
+    var eth = window.ethereum;
+    if (!eth) return { provider: null, name: null };
+    if (Array.isArray(eth.providers) && eth.providers.length > 0) {
+      for (var j = 0; j < eth.providers.length; j++) {
+        if (eth.providers[j].isMetaMask) return { provider: eth.providers[j], name: 'MetaMask' };
+      }
+      return { provider: eth.providers[0], name: 'Injected Wallet' };
+    }
+    return { provider: eth, name: eth.isMetaMask ? 'MetaMask' : 'Injected Wallet' };
+  }
+
+  // The message is built HERE from the tokenId + the connected wallet — this page
+  // never signs text supplied via the URL. Format must match storymode-lux /
+  // the Phoenix verify-token gate EXACTLY:
+  //   I am verifying ownership of CloneX #<tokenId> from address <address>. Timestamp: <ms>
+  var buildMessage = function (address, ts) {
+    return 'I am verifying ownership of CloneX #' + tokenId +
+           ' from address ' + address + '. Timestamp: ' + ts;
+  };
+
+  // Connect with pending-request + stall handling:
+  //  - silent eth_accounts first (already-authorized → no popup at all)
+  //  - -32002 → a request is already pending in the extension
+  //  - watchdog → the popup is probably hidden behind the window / in the
+  //    extension icon; tell the user instead of hanging silently
+  function connect(provider) {
+    return provider.request({ method: 'eth_accounts' }).catch(function () { return []; })
+      .then(function (existing) {
+        if (existing && existing.length > 0) return existing;
+        setStatus('Approve the connection in your wallet…');
+        var watchdog = setTimeout(function () {
+          setStatus('Still waiting for the wallet… the request may be hidden — click your wallet extension icon in the browser toolbar to open it.', '');
+        }, 6000);
+        return provider.request({ method: 'eth_requestAccounts' })
+          .then(function (accts) { clearTimeout(watchdog); return accts; })
+          .catch(function (err) {
+            clearTimeout(watchdog);
+            if (err && (err.code === -32002 || /already pending|already processing/i.test(err.message || ''))) {
+              throw new Error('A connection request is already pending — click your wallet extension icon in the toolbar and approve it, then press the button again.');
+            }
+            throw err;
+          });
+      });
+  }
+
+  // Single handler slot (onclick, NOT addEventListener): after signing, the
+  // button is repurposed to "RETURN TO EMBEROS" by overwriting onclick — with
+  // addEventListener the old sign-flow handler kept firing too, looping the
+  // user back into a fresh signature request (owner-reported bug).
+  $('signBtn').onclick = function () {
+    var picked = pickProvider();
+    if (!picked.provider) {
+      setStatus('No wallet extension found — install/enable MetaMask (or your wallet) in THIS browser and reload.', 'err');
+      return;
+    }
+    $('providerLine').textContent = 'wallet: ' + picked.name;
+    $('signBtn').disabled = true;
+    setStatus('Connecting to ' + picked.name + '…');
+
+    connect(picked.provider).then(function (accounts) {
+      var address = accounts && accounts[0];
+      if (!address) throw new Error('No account returned by the wallet — unlock it and try again.');
+      var ts = String(Date.now());
+      var message = buildMessage(address, ts);
+      $('preview').textContent = message;
+      setStatus('Waiting for your signature… (check the wallet popup)');
+      return picked.provider.request({ method: 'personal_sign', params: [message, address] })
+        .then(function (signature) {
+          setStatus('Signed — returning to EmberOS…', 'ok');
+          var cb = REDIRECT +
+            '?tokenId=' + encodeURIComponent(tokenId) +
+            '&address=' + encodeURIComponent(address) +
+            '&ts=' + encodeURIComponent(ts) +
+            '&signature=' + encodeURIComponent(signature) +
+            '&state=' + encodeURIComponent(state);
+          location.href = cb;
+          setTimeout(function () {
+            setStatus('Signed. If EmberOS did not open, switch to it manually — the verification is waiting there.', 'ok');
+            $('signBtn').textContent = 'RETURN TO EMBEROS';
+            $('signBtn').disabled = false;
+            $('signBtn').onclick = function () { location.href = cb; };
+          }, 1600);
+        });
+    }).catch(function (err) {
+      var m = (err && (err.message || err.toString())) || 'Unknown error';
+      if (err && err.code === 4001) m = 'Request was rejected in the wallet.';
+      setStatus(m, 'err');
+      $('signBtn').disabled = false;
+    });
+  };
+})();
+</script>
+</body>
+</html>

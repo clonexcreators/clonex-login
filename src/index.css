@@ -2,7 +2,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap');
 
-/* CloneX DNA Theme System - must be before @tailwind directives */
+/* Shared Luxury Baseline — canonical tokens + cove backgrounds */
+/* Loaded from API CDN; fallbacks in dna.css if fetch fails */
+@import url('https://api.clonex.wtf/themes/luxury-baseline.css');
+
+/* HoloCard holographic theme — shared across *.clonex.wtf */
+@import url('https://api.clonex.wtf/themes/holo-card.css');
+
+/* CloneX DNA Theme System — gm-login layer */
 @import './theme/dna.css';
 
 /* Tailwind directives */
@@ -11,27 +18,27 @@
 @tailwind utilities;
 
 :root {
-  /* CloneX Research Facility Color Palette - Flat Only */
-  --bg: #FAFAF0;
+  /* CloneX Research Facility Color Palette — Luxury Edition */
+  --bg: var(--lux-bg, #F9F8F5);
   --primary: #FF5AF7;
-  /* --accent is controlled by dna.css / DNA theme system — do NOT set here */
+  /* --accent is controlled by luxury-baseline / dna.css — do NOT set here */
   --tag: #6EFFC7;
-  --text-main: #000000;
-  --text-subtle: #4A4A4A;
-  --border: #1C1C1C;
-  
-  /* Additional lab colors */
-  --surface: #FFFFFF;
-  --surface-elevated: #F5F5F5;
+  --text-main: var(--lux-text, #1A1A1A);
+  --text-subtle: var(--lux-text-muted, #6B6B6B);
+  --border: var(--lux-border, rgba(0,0,0,0.06));
+
+  /* Surface tokens → luxury */
+  --surface: var(--lux-surface, rgba(255,255,255,0.85));
+  --surface-elevated: var(--lux-surface-raised, rgba(255,255,255,0.95));
   --danger: #FF3B3B;
   --warning: #FFB800;
   --success: #00D26A;
-  
+
   /* Spacing system */
   --space-unit: 8px;
-  --border-radius: 12px;
-  --border-radius-pill: 24px;
-  --border-width: 2px;
+  --border-radius: var(--lux-radius, 12px);
+  --border-radius-pill: var(--lux-radius-pill, 9999px);
+  --border-width: 1px;  /* was 2px — luxury uses thinner borders */
 }
 
 @layer base {
@@ -40,125 +47,178 @@
   }
 
   body {
-    font-family: 'Inter', 'Rajdhani', system-ui, -apple-system, sans-serif;
-    font-weight: 500;
-    /* DNA theme background is set via dna.css using var(--dna-background) */
-    /* Only set text color here, not background */
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 400;
     color: var(--text-main);
-    /* Ensure fonts are actually used immediately */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     font-display: swap;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Inter', system-ui, sans-serif;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 }
 
 @layer components {
-  /* Research Facility Base Components */
+  /* =============================================
+     LUXURY FINISH — Research Facility Components
+     Borders: 2px solid #1C1C1C → 1px solid var(--lux-border)
+     Backgrounds: flat white → glass surfaces
+     Corners: same radii, softer feel
+     ============================================= */
+
   .lab-surface {
-    @apply bg-white border-2 border-[#1C1C1C];
+    background: var(--lux-surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--lux-border);
     border-radius: var(--border-radius);
+    box-shadow: var(--lux-shadow);
   }
-  
+
   .lab-surface-elevated {
-    @apply bg-[#F5F5F5] border-2 border-[#1C1C1C];
+    background: var(--lux-surface-raised);
+    border: 1px solid var(--lux-border);
     border-radius: var(--border-radius);
+    box-shadow: var(--lux-shadow);
   }
-  
+
   .lab-button-primary {
-    @apply text-black border-2 border-[#1C1C1C] font-bold;
+    color: var(--accent-contrast, #000);
+    border: none;
+    @apply font-semibold;
     background-color: var(--accent, #FF5AF7);
+    border-radius: var(--border-radius-pill);
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #FF5AF7) 20%, transparent);
+  }
+
+  .lab-button-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #FF5AF7) 28%, transparent);
+  }
+
+  .lab-button-secondary {
+    @apply bg-[#00C2FF] text-black font-semibold;
+    border: none;
+    border-radius: var(--border-radius-pill);
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 8px rgba(0,194,255,0.20);
+  }
+
+  .lab-button-secondary:hover {
+    @apply bg-[#00B2EF];
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,194,255,0.28);
+  }
+
+  .lab-button-outline {
+    background: transparent;
+    color: var(--lux-text);
+    border: 1px solid var(--lux-border);
+    @apply font-semibold;
     border-radius: var(--border-radius-pill);
     transition: all 0.15s ease;
   }
 
-  .lab-button-primary:hover {
-    filter: brightness(0.9);
-    @apply transform scale-105;
-  }
-  
-  .lab-button-secondary {
-    @apply bg-[#00C2FF] text-black border-2 border-[#1C1C1C] font-bold;
-    border-radius: var(--border-radius-pill);
-    transition: all 0.15s ease;
-  }
-  
-  .lab-button-secondary:hover {
-    @apply bg-[#00B2EF] transform scale-105;
-  }
-  
-  .lab-button-outline {
-    @apply bg-transparent text-[#1C1C1C] border-2 border-[#1C1C1C] font-bold;
-    border-radius: var(--border-radius-pill);
-    transition: all 0.15s ease;
-  }
-  
   .lab-button-outline:hover {
-    @apply bg-[#1C1C1C] text-white;
+    background: var(--lux-surface);
+    border-color: var(--lux-border-hover);
   }
-  
+
   .lab-input {
-    @apply bg-white border-2 border-[#1C1C1C] text-black placeholder-[#4A4A4A] font-medium;
+    background: var(--lux-surface);
+    border: 1px solid var(--lux-border);
+    color: var(--lux-text);
+    @apply placeholder-[#6B6B6B] font-medium;
     border-radius: var(--border-radius-pill);
     transition: all 0.15s ease;
   }
-  
+
   .lab-input:focus {
-    @apply border-[#00C2FF] outline-none;
+    border-color: var(--accent, #00C2FF);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #00C2FF) 12%, transparent);
+    @apply outline-none;
   }
-  
+
   .lab-badge {
-    @apply bg-[#6EFFC7] text-black border-2 border-[#1C1C1C] font-bold text-xs;
-    border-radius: var(--border-radius);
+    @apply text-xs font-semibold;
+    background: color-mix(in srgb, #6EFFC7 15%, transparent);
+    color: #00C070;
+    border: none;
+    border-radius: var(--border-radius-pill);
     padding: 4px 12px;
   }
-  
+
   .lab-badge-primary {
-    @apply bg-[#FF5AF7] text-black border-2 border-[#1C1C1C] font-bold text-xs;
-    border-radius: var(--border-radius);
+    @apply text-xs font-semibold;
+    background: color-mix(in srgb, var(--accent, #FF5AF7) 12%, transparent);
+    color: var(--accent, #FF5AF7);
+    border: none;
+    border-radius: var(--border-radius-pill);
     padding: 4px 12px;
   }
-  
+
   .lab-badge-accent {
-    @apply bg-[#00C2FF] text-black border-2 border-[#1C1C1C] font-bold text-xs;
-    border-radius: var(--border-radius);
+    @apply text-xs font-semibold;
+    background: color-mix(in srgb, #00C2FF 15%, transparent);
+    color: #0098CC;
+    border: none;
+    border-radius: var(--border-radius-pill);
     padding: 4px 12px;
   }
-  
+
   .lab-badge-danger {
-    @apply bg-[#FF3B3B] text-white border-2 border-[#1C1C1C] font-bold text-xs;
-    border-radius: var(--border-radius);
+    @apply text-xs font-semibold;
+    background: color-mix(in srgb, #FF3B3B 12%, transparent);
+    color: #FF3B3B;
+    border: none;
+    border-radius: var(--border-radius-pill);
     padding: 4px 12px;
   }
-  
-  /* Lab Badge with Status Indicator */
+
+  /* Lab Profile Badge */
   .lab-profile-badge {
-    @apply bg-white border-2 border-[#1C1C1C] p-4;
+    background: var(--lux-surface);
+    border: 1px solid var(--lux-border);
+    @apply p-4;
     border-radius: var(--border-radius);
+    box-shadow: var(--lux-shadow);
   }
-  
+
   /* Research Panel */
   .research-panel {
-    @apply bg-white border-2 border-[#1C1C1C] p-6;
+    background: var(--lux-surface);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--lux-border);
+    @apply p-6;
     border-radius: var(--border-radius);
+    box-shadow: var(--lux-shadow);
   }
-  
+
   /* DNA Scanner Button */
   .dna-scanner {
-    @apply bg-[#FF5AF7] text-black border-2 border-[#1C1C1C] font-bold px-8 py-4;
+    background-color: var(--accent, #FF5AF7);
+    color: var(--accent-contrast, #000);
+    border: none;
+    @apply font-bold px-8 py-4;
     border-radius: var(--border-radius-pill);
     position: relative;
     overflow: hidden;
     transition: all 0.15s ease;
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--accent, #FF5AF7) 25%, transparent);
   }
-  
+
   .dna-scanner:hover {
-    @apply transform scale-105;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--accent, #FF5AF7) 35%, transparent);
   }
-  
+
   .dna-scanner::before {
     content: '';
     position: absolute;
@@ -174,22 +234,22 @@
     );
     transition: left 0.5s ease;
   }
-  
+
   .dna-scanner:hover::before {
     left: 100%;
   }
-  
+
   /* Scanline Animation */
   @keyframes scanline {
     0% { transform: translateX(-100%); }
     100% { transform: translateX(100%); }
   }
-  
+
   .scanline-effect {
     position: relative;
     overflow: hidden;
   }
-  
+
   .scanline-effect::after {
     content: '';
     position: absolute;
@@ -200,89 +260,456 @@
     background: var(--accent);
     animation: scanline 2s ease-in-out infinite;
   }
-  
+
   /* Label Slide Animation */
   .input-group {
     @apply relative;
   }
-  
+
   .input-group input:focus + label,
   .input-group input:not(:placeholder-shown) + label {
-    @apply transform -translate-y-6 scale-75 text-[#00C2FF];
+    @apply transform -translate-y-6 scale-75;
+    color: var(--accent, #00C2FF);
   }
-  
+
   .input-group label {
-    @apply absolute left-4 top-3 text-[#4A4A4A] font-medium transition-all duration-200 pointer-events-none;
+    @apply absolute left-4 top-3 font-medium transition-all duration-200 pointer-events-none;
+    color: var(--lux-text-muted);
     transform-origin: left top;
   }
-  
+
   /* Pulse Border Animation */
   @keyframes border-pulse {
-    0%, 100% { border-color: var(--border); }
+    0%, 100% { border-color: var(--lux-border); }
     50% { border-color: var(--accent); }
   }
-  
+
   .border-pulse {
     animation: border-pulse 2s ease-in-out infinite;
   }
-  
-  /* Data Grid */
+
+  /* Data Grid — matches GRO Collection Registry layout */
   .data-grid {
-    @apply grid gap-4;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    @apply grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4;
   }
-  
+
   /* Lab Typography */
   .lab-heading-xl {
-    @apply text-4xl md:text-6xl font-black tracking-tight text-black;
+    @apply text-4xl md:text-6xl font-bold tracking-tight;
     font-family: 'Inter', system-ui, sans-serif;
+    color: var(--lux-text);
   }
-  
+
   .lab-heading-lg {
-    @apply text-3xl md:text-4xl font-bold tracking-tight text-black;
+    @apply text-3xl md:text-4xl font-bold tracking-tight;
+    color: var(--lux-text);
   }
-  
+
   .lab-heading-md {
-    @apply text-xl md:text-2xl font-bold text-black;
+    @apply text-xl md:text-2xl font-bold;
+    color: var(--lux-text);
   }
-  
+
   .lab-text {
-    @apply text-base font-medium text-[#4A4A4A];
+    @apply text-base font-medium;
+    color: var(--lux-text-muted);
   }
-  
+
   .lab-text-sm {
-    @apply text-sm font-medium text-[#4A4A4A];
+    @apply text-sm font-medium;
+    color: var(--lux-text-muted);
   }
-  
-  /* Remove all shadows and gradients */
-  .no-shadow {
-    box-shadow: none !important;
-  }
-  
-  /* Flat geometric patterns */
+
+  /* Geometric lab pattern */
   .geometric-lab {
-    background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%231C1C1C' fill-opacity='0.03'%3E%3Cpath d='M20 20L0 0h20v20zM40 0L20 20V0h20z'/%3E%3C/g%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%231C1C1C' fill-opacity='0.02'%3E%3Cpath d='M20 20L0 0h20v20zM40 0L20 20V0h20z'/%3E%3C/g%3E%3C/svg%3E");
   }
-  
+
   /* Status indicators */
   .status-online {
     @apply bg-[#00D26A];
   }
-  
+
   .status-offline {
     @apply bg-[#FF3B3B];
   }
-  
+
   .status-processing {
     @apply bg-[#FFB800];
   }
 }
 
-/* Override any remaining shadow utilities */
-.shadow-none { box-shadow: none !important; }
-.shadow-sm { box-shadow: none !important; }
-.shadow { box-shadow: none !important; }
-.shadow-md { box-shadow: none !important; }
-.shadow-lg { box-shadow: none !important; }
-.shadow-xl { box-shadow: none !important; }
-.shadow-2xl { box-shadow: none !important; }
+/* Luxury Finish: Allow subtle shadows (removed the !important overrides) */
+/* Previously all shadows were forced to none — now allow organic elevation */
+
+/* ============================================================
+   LUXURY NAVBAR + MENU OVERLAY + SIGN IN BUTTON
+   Source-of-truth for the clonex.wtf ecosystem shared navbar.
+   ============================================================ */
+
+/* --- Navbar bar --- */
+.lux-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--lux-surface, #fff) 80%, transparent);
+  border-bottom: 1px solid var(--lux-border, rgba(0,0,0,0.06));
+}
+
+.lux-navbar__inner {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.5rem;
+}
+
+/* --- MENU button (left) --- */
+.lux-navbar__menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--lux-text, #1a1a1a);
+  padding: 0.375rem 0;
+  transition: opacity 0.2s;
+}
+.lux-navbar__menu-btn:hover { opacity: 0.6; }
+.lux-navbar__menu-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* --- Brand (center) --- */
+.lux-navbar__brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lux-text, #1a1a1a);
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+.lux-navbar__brand:hover { opacity: 0.6; }
+.lux-navbar__brand-dot {
+  font-weight: 400;
+  opacity: 0.5;
+}
+
+/* --- Sign In Button / User Pill (right) --- */
+.lux-signin {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
+  border: 1px solid var(--lux-border, rgba(0,0,0,0.08));
+  background: var(--lux-surface, #fff);
+  color: var(--lux-text, #1a1a1a);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+.lux-signin:hover {
+  border-color: color-mix(in srgb, var(--accent, #999) 30%, var(--lux-border, rgba(0,0,0,0.08)));
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #999) 8%, transparent);
+}
+
+/* --pill modifier: applied alongside .lux-signin on authenticated state */
+.lux-signin--pill {
+  /* inherits base via class stacking: "lux-signin lux-signin--pill" */
+}
+
+.lux-signin--loading {
+  display: flex;
+  align-items: center;
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--lux-border, rgba(0,0,0,0.08));
+  background: var(--lux-surface, #fff);
+  color: var(--lux-text-muted, #888);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.lux-signin__icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.lux-signin__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lux-signin__avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.lux-signin__name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Menu Drawer (layered slide-down) --- */
+
+/* Backdrop — subtle page dim, page remains visible */
+.lux-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0,0,0,0.05);
+  animation: lux-backdrop-in 0.2s ease-out;
+}
+html[data-mode="dark"] .lux-menu-backdrop {
+  background: rgba(0,0,0,0.15);
+}
+@keyframes lux-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Drawer — slides down from beneath the navbar */
+.lux-menu-drawer {
+  position: fixed;
+  top: 3.5rem; /* navbar height */
+  left: 0;
+  z-index: 95;
+  width: 100%;
+  max-height: calc(100vh - 3.5rem);
+  overflow-y: auto;
+  background: var(--lux-surface-raised, rgba(255,255,255,0.97));
+  box-shadow: 0 8px 32px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.03);
+  animation: lux-drawer-slide-down 0.25s ease-out;
+}
+html[data-mode="dark"] .lux-menu-drawer {
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.1);
+}
+@keyframes lux-drawer-slide-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Desktop: constrain drawer width + layered panels */
+@media (min-width: 1024px) {
+  .lux-menu-drawer {
+    width: auto;
+    max-width: 50vw;
+    min-width: 340px;
+    border-radius: 0 0 var(--lux-radius, 12px) 0;
+    overflow: visible;
+  }
+}
+
+/* Close button */
+.lux-menu-drawer__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--lux-text-muted, #888);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.375rem;
+  transition: color 0.2s;
+  z-index: 10;
+}
+.lux-menu-drawer__close:hover { color: var(--lux-text, #1a1a1a); }
+
+/* ─── Desktop: layered panels ─── */
+.lux-menu-drawer__desktop {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .lux-menu-drawer__desktop {
+    display: flex;
+    align-items: stretch;
+  }
+  .lux-menu-drawer__mobile { display: none !important; }
+}
+
+/* Primary panel — fixed width left */
+.lux-menu-drawer__primary {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 340px;
+  flex-shrink: 0;
+  padding: 1.5rem 1.75rem 2rem;
+}
+
+.lux-menu-drawer__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  color: var(--lux-text-muted, #888);
+  text-decoration: none;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.375rem;
+  transition: color 0.15s, background 0.15s;
+  line-height: 1.3;
+}
+.lux-menu-drawer__link:hover,
+.lux-menu-drawer__link.is-active {
+  color: var(--lux-text, #1a1a1a);
+  background: color-mix(in srgb, var(--lux-accent, #5DA3FF) 5%, transparent);
+}
+
+.lux-menu-drawer__link-arrow {
+  opacity: 0.35;
+  flex-shrink: 0;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.lux-menu-drawer__link:hover .lux-menu-drawer__link-arrow,
+.lux-menu-drawer__link.is-active .lux-menu-drawer__link-arrow {
+  opacity: 0.6;
+  transform: translateX(2px);
+}
+
+/* Secondary panel — expands right of primary */
+.lux-menu-drawer__secondary {
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  border-left: 1px solid transparent;
+  transition: width 0.25s ease, opacity 0.2s ease, border-color 0.2s ease;
+  padding: 0;
+}
+.lux-menu-drawer__secondary.is-visible {
+  width: 280px;
+  opacity: 1;
+  border-left-color: var(--lux-border, rgba(0,0,0,0.06));
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+.lux-menu-drawer__desc {
+  font-size: 0.8125rem;
+  color: var(--lux-text-muted, #888);
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+
+.lux-menu-drawer__submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.lux-menu-drawer__sublink {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.lux-menu-drawer__sublink:hover {
+  background: color-mix(in srgb, var(--lux-accent, #5DA3FF) 6%, transparent);
+}
+.lux-menu-drawer__sublink-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--lux-text, #1a1a1a);
+}
+.lux-menu-drawer__sublink-desc {
+  font-size: 0.6875rem;
+  color: var(--lux-text-muted, #888);
+  margin-top: 0.125rem;
+}
+
+/* ─── Mobile: full-width drawer ─── */
+.lux-menu-drawer__mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 1rem 1.5rem 1.5rem;
+}
+@media (min-width: 1024px) {
+  .lux-menu-drawer__mobile { display: none; }
+}
+
+.lux-menu-drawer__mobile-group {
+  border-bottom: 1px solid var(--lux-border, rgba(0,0,0,0.06));
+}
+.lux-menu-drawer__mobile-group:last-child { border-bottom: none; }
+
+.lux-menu-drawer__mobile-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.875rem 0;
+  font-size: 1.125rem;
+  font-weight: 400;
+  color: var(--lux-text, #1a1a1a);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.lux-menu-drawer__chevron {
+  transition: transform 0.2s;
+}
+.lux-menu-drawer__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.lux-menu-drawer__mobile-children {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 0.75rem 1rem;
+  gap: 0.125rem;
+}
+
+.lux-menu-drawer__mobile-child {
+  font-size: 0.9375rem;
+  color: var(--lux-text-muted, #888);
+  text-decoration: none;
+  padding: 0.375rem 0;
+  transition: color 0.15s;
+}
+.lux-menu-drawer__mobile-child:hover {
+  color: var(--lux-text, #1a1a1a);
+}
+
+/* ============================================================
+   Universal Login Modal (.ulm-*)
+   Styles live in embed.css — imported via ProductionApp.tsx
+   DO NOT duplicate here. embed.css is the single source of truth.
+   ============================================================ */

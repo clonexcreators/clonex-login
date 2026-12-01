@@ -52,7 +52,7 @@ function validateThemeEntry(key: string, data: any): DNATheme | null {
   return {
     type: key as DNAType,
     name: key.charAt(0).toUpperCase() + key.slice(1),
-    icon: `/assets/dna-icons/${key}.svg`,
+    icon: `https://api.clonex.wtf/assets/dna-icons/${key}.svg`,
     accent: data.accent,
     accentContrast: data.accentContrast,
     background: data.background || undefined,
@@ -75,7 +75,7 @@ function validateMurakamiDrip(data: any): MurakamiDripOverlay {
 const FALLBACK_THEME: DNATheme = {
   type: 'human',
   name: 'Human',
-  icon: '/assets/dna-icons/human.svg',
+  icon: 'https://api.clonex.wtf/assets/dna-icons/human.svg',
   accent: '#5DA3FF',
   accentContrast: '#FFFFFF',
   background: 'linear-gradient(135deg, #EAF4FF 0%, #C7E0FF 100%)',
@@ -91,14 +91,14 @@ const FALLBACK_MURAKAMI_DRIP: MurakamiDripOverlay = {
 
 // Inline fallback themes (used only if JSON fails to load)
 const FALLBACK_THEMES: Record<DNAType, DNATheme> = {
-  human: { type: 'human', name: 'Human', icon: '/assets/dna-icons/human.svg', accent: '#5DA3FF', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #EAF4FF 0%, #C7E0FF 100%)', shadow: '0 0 60px rgba(93,163,255,0.3)' },
-  robot: { type: 'robot', name: 'Robot', icon: '/assets/dna-icons/robot.svg', accent: '#B673FF', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #E9E1FF 0%, #D2B8FF 100%)', shadow: '0 0 60px rgba(182,115,255,0.3)' },
-  demon: { type: 'demon', name: 'Demon', icon: '/assets/dna-icons/demon.svg', accent: '#FF4D4D', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #FFD9D9 0%, #FF4D4D 100%)', shadow: '0 0 60px rgba(255,77,77,0.3)' },
-  angel: { type: 'angel', name: 'Angel', icon: '/assets/dna-icons/angel.svg', accent: '#F9B8E1', accentContrast: '#000000', background: 'linear-gradient(135deg, #FFF0F9 0%, #F9B8E1 100%)', shadow: '0 0 60px rgba(249,184,225,0.3)' },
-  reptile: { type: 'reptile', name: 'Reptile', icon: '/assets/dna-icons/reptile.svg', accent: '#9ADF4D', accentContrast: '#000000', background: 'linear-gradient(135deg, #E8F7D2 0%, #B2E673 100%)', shadow: '0 0 60px rgba(154,223,77,0.3)' },
-  undead: { type: 'undead', name: 'Undead', icon: '/assets/dna-icons/undead.svg', accent: '#4A7AAF', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #DDEAF8 0%, #4A7AAF 100%)', shadow: '0 0 60px rgba(74,122,175,0.3)' },
-  alien: { type: 'alien', name: 'Alien', icon: '/assets/dna-icons/alien.svg', accent: '#00FFA3', accentContrast: '#000000', background: 'linear-gradient(135deg, #D6FFEF 0%, #00FFA3 100%)', shadow: '0 0 60px rgba(0,255,163,0.3)' },
-  murakami: { type: 'murakami', name: 'Murakami', icon: '/assets/dna-icons/murakami.svg', accent: '#FF6BDA', accentContrast: '#000000', background: 'linear-gradient(135deg, #FFE6FA 0%, #FF6BDA 100%)', shadow: '0 0 60px rgba(255,107,218,0.3)' }
+  human: { type: 'human', name: 'Human', icon: 'https://api.clonex.wtf/assets/dna-icons/human.svg', accent: '#5DA3FF', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #EAF4FF 0%, #C7E0FF 100%)', shadow: '0 0 60px rgba(93,163,255,0.3)' },
+  robot: { type: 'robot', name: 'Robot', icon: 'https://api.clonex.wtf/assets/dna-icons/robot.svg', accent: '#B673FF', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #E9E1FF 0%, #D2B8FF 100%)', shadow: '0 0 60px rgba(182,115,255,0.3)' },
+  demon: { type: 'demon', name: 'Demon', icon: 'https://api.clonex.wtf/assets/dna-icons/demon.svg', accent: '#FF4D4D', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #FFD9D9 0%, #FF4D4D 100%)', shadow: '0 0 60px rgba(255,77,77,0.3)' },
+  angel: { type: 'angel', name: 'Angel', icon: 'https://api.clonex.wtf/assets/dna-icons/angel.svg', accent: '#F9B8E1', accentContrast: '#000000', background: 'linear-gradient(135deg, #FFF0F9 0%, #F9B8E1 100%)', shadow: '0 0 60px rgba(249,184,225,0.3)' },
+  reptile: { type: 'reptile', name: 'Reptile', icon: 'https://api.clonex.wtf/assets/dna-icons/reptile.svg', accent: '#9ADF4D', accentContrast: '#000000', background: 'linear-gradient(135deg, #E8F7D2 0%, #B2E673 100%)', shadow: '0 0 60px rgba(154,223,77,0.3)' },
+  undead: { type: 'undead', name: 'Undead', icon: 'https://api.clonex.wtf/assets/dna-icons/undead.svg', accent: '#4A7AAF', accentContrast: '#FFFFFF', background: 'linear-gradient(135deg, #DDEAF8 0%, #4A7AAF 100%)', shadow: '0 0 60px rgba(74,122,175,0.3)' },
+  alien: { type: 'alien', name: 'Alien', icon: 'https://api.clonex.wtf/assets/dna-icons/alien.svg', accent: '#00FFA3', accentContrast: '#000000', background: 'linear-gradient(135deg, #D6FFEF 0%, #00FFA3 100%)', shadow: '0 0 60px rgba(0,255,163,0.3)' },
+  murakami: { type: 'murakami', name: 'Murakami', icon: 'https://api.clonex.wtf/assets/dna-icons/murakami.svg', accent: '#FF6BDA', accentContrast: '#000000', background: 'linear-gradient(135deg, #FFE6FA 0%, #FF6BDA 100%)', shadow: '0 0 60px rgba(255,107,218,0.3)' }
 }
 
 // === SESSION-CACHED JSON LOADER ===
@@ -124,7 +124,7 @@ export async function loadDNAThemes(): Promise<DNAThemesConfig> {
 
   loadPromise = (async () => {
     try {
-      const response = await fetch('/assets/dna-icons/dna-themes.json', {
+      const response = await fetch('https://api.clonex.wtf/themes/dna-themes.json', {
         cache: 'default'
       })
 
@@ -199,7 +199,7 @@ export function getDNAThemesSync(): DNAThemesConfig {
 export const DNA_THEMES = FALLBACK_THEMES // Initial reference, updated after load
 
 // Murakami Drip special icon
-export const MURAKAMI_DRIP_ICON = '/assets/dna-icons/mkDrip.svg'
+export const MURAKAMI_DRIP_ICON = 'https://api.clonex.wtf/assets/dna-icons/mkDrip.svg'
 
 // Murakami Drip finish gradient (legacy constant, prefer getMurakamiDripConfig())
 export const MURAKAMI_DRIP_GRADIENT = FALLBACK_MURAKAMI_DRIP.finishGradient
@@ -273,20 +273,35 @@ export function applyDNATheme(theme: DNATheme, hasMurakamiFinish: boolean = fals
     root.style.setProperty('--dna-shadow', theme.shadow)
   }
 
-  // Set Murakami finish overlay if applicable (additive luxury finish)
-  if (hasMurakamiFinish) {
-    root.setAttribute('data-finish', 'murakami')
-    root.style.setProperty('--finish-gradient', murakamiConfig.finishGradient)
-    root.style.setProperty('--finish-speed', murakamiConfig.finishSpeed)
-    root.style.setProperty('--finish-animation', murakamiConfig.animation)
-    root.style.setProperty('--finish-blend-mode', murakamiConfig.blendMode)
-  } else {
-    root.removeAttribute('data-finish')
-    root.style.removeProperty('--finish-gradient')
-    root.style.removeProperty('--finish-speed')
-    root.style.removeProperty('--finish-animation')
-    root.style.removeProperty('--finish-blend-mode')
-  }
+  // Murakami Drip finish — DISABLED pending redesign (v3.8.0)
+  // The hasMurakamiFinish parameter and types are preserved so the toggle
+  // button and detection logic in useDNAThemes.ts continue to work.
+  // When re-implementing, uncomment the block below and add new CSS rules
+  // in dna.css targeting [data-finish="murakami"].
+  //
+  // if (hasMurakamiFinish) {
+  //   root.setAttribute('data-finish', 'murakami')
+  //   root.style.setProperty('--finish-gradient', murakamiConfig.finishGradient)
+  //   root.style.setProperty('--finish-speed', murakamiConfig.finishSpeed)
+  //   root.style.setProperty('--finish-animation', murakamiConfig.animation)
+  //   root.style.setProperty('--finish-blend-mode', murakamiConfig.blendMode)
+  // } else {
+  //   root.removeAttribute('data-finish')
+  //   root.style.removeProperty('--finish-gradient')
+  //   root.style.removeProperty('--finish-speed')
+  //   root.style.removeProperty('--finish-animation')
+  //   root.style.removeProperty('--finish-blend-mode')
+  // }
+
+  // Always clean up any existing drip attributes (in case previously applied)
+  root.removeAttribute('data-finish')
+  root.classList.remove('drip-scrolling')
+  root.style.removeProperty('--finish-gradient')
+  root.style.removeProperty('--finish-speed')
+  root.style.removeProperty('--finish-animation')
+  root.style.removeProperty('--finish-blend-mode')
+  root.style.removeProperty('--drip-scroll')
+  root.style.removeProperty('--drip-direction')
 }
 
 // === EXPORTS ===

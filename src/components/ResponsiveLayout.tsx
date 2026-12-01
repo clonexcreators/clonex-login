@@ -125,7 +125,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
             <div className="flex justify-end p-4">
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                className="p-2 hover:bg-[var(--lux-surface)] rounded-lg transition-colors"
                 aria-label="Close menu"
               >
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -146,7 +146,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
                   className={`
                     w-full flex items-center gap-3 px-4 py-3 rounded-lg mb-2
                     transition-colors text-left
-                    ${item.active ? 'bg-blue-50 text-blue-600' : 'hover:bg-gray-100 text-gray-700'}
+                    ${item.active ? 'bg-blue-50 text-blue-600' : 'hover:bg-[var(--lux-surface)] text-[var(--lux-text)]'}
                   `}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -186,7 +186,7 @@ export const ResponsiveCard: React.FC<ResponsiveCardProps> = ({
 }) => {
   const variantClasses = {
     elevated: 'bg-white shadow-md hover:shadow-lg',
-    outlined: 'bg-white border-2 border-gray-200',
+    outlined: 'bg-white border-2 border-[var(--lux-border)]',
     flat: 'bg-gray-50'
   }
 
@@ -241,7 +241,7 @@ export const ResponsiveTabs: React.FC<ResponsiveTabsProps> = ({
   return (
     <>
       {/* Desktop tabs */}
-      <div className="hidden md:block border-b border-gray-200">
+      <div className="hidden md:block border-b border-[var(--lux-border)]">
         <nav className="flex gap-2" role="tablist">
           {tabs.map(tab => (
             <button
@@ -252,7 +252,7 @@ export const ResponsiveTabs: React.FC<ResponsiveTabsProps> = ({
                 border-b-2 -mb-px
                 ${activeTab === tab.id
                   ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
+                  : 'border-transparent text-[var(--lux-text-muted)] hover:text-gray-900'
                 }
               `}
               role="tab"
@@ -270,7 +270,7 @@ export const ResponsiveTabs: React.FC<ResponsiveTabsProps> = ({
       <div className="md:hidden">
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-white border border-gray-200 rounded-lg"
+          className="w-full flex items-center justify-between px-4 py-3 bg-white border border-[var(--lux-border)] rounded-lg"
           aria-expanded={mobileMenuOpen}
           aria-haspopup="true"
         >
@@ -291,7 +291,7 @@ export const ResponsiveTabs: React.FC<ResponsiveTabsProps> = ({
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
-              className="mt-2 bg-white border border-gray-200 rounded-lg overflow-hidden"
+              className="mt-2 bg-white border border-[var(--lux-border)] rounded-lg overflow-hidden"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
@@ -308,7 +308,7 @@ export const ResponsiveTabs: React.FC<ResponsiveTabsProps> = ({
                     w-full flex items-center gap-2 px-4 py-3 text-left transition-colors
                     ${activeTab === tab.id
                       ? 'bg-blue-50 text-blue-600'
-                      : 'hover:bg-gray-50 text-gray-700'
+                      : 'hover:bg-gray-50 text-[var(--lux-text)]'
                     }
                   `}
                 >

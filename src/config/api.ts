@@ -27,14 +27,12 @@ export const API_URL = getApiUrl();
 // ============================================================================
 // Access Level Type
 // ============================================================================
+// Access is BINARY: hasAccess true/false. The backend still returns an
+// accessLevel string for backward compatibility, but access gating uses
+// only hasAccess. No tiers, no badges, no levels.
+// ============================================================================
 
-export type AccessLevel =
-  | 'COSMIC_CHAMPION'    // 25+ CloneX, 10+ Animus
-  | 'CLONE_VANGUARD'     // 15+ CloneX, 5+ Animus
-  | 'DNA_DISCIPLE'       // 5+ CloneX, 1+ Animus
-  | 'ANIMUS_PRIME'       // 5+ Animus
-  | 'ANIMUS_HATCHLING'   // 1+ CloneX OR 1+ Animus
-  | 'LOST_CODE';         // No qualifying NFTs
+export type AccessLevel = string;
 
 // ============================================================================
 // Core Interfaces

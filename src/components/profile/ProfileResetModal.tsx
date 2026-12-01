@@ -75,7 +75,7 @@ export const ProfileResetModal: React.FC<ProfileResetModalProps> = ({
             <button
               onClick={handleClose}
               disabled={isLoading}
-              className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
+              className="text-[var(--lux-text-muted)] hover:text-[var(--lux-text-muted)] transition-colors disabled:opacity-50"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -85,7 +85,7 @@ export const ProfileResetModal: React.FC<ProfileResetModalProps> = ({
 
           {/* Warning Content */}
           <div className="space-y-4 mb-6">
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <div className="bg-red-50 border border-[var(--lux-border)] rounded-lg p-4">
               <p className="text-sm text-red-800 font-medium mb-2">
                 ⚠️ This action cannot be undone
               </p>
@@ -94,7 +94,7 @@ export const ProfileResetModal: React.FC<ProfileResetModalProps> = ({
               </p>
             </div>
 
-            <ul className="space-y-2 text-sm text-gray-700 pl-6">
+            <ul className="space-y-2 text-sm text-[var(--lux-text)] pl-6">
               <li className="flex items-start gap-2">
                 <span className="text-red-500 mt-0.5">•</span>
                 <span>Display name and bio</span>
@@ -129,7 +129,7 @@ export const ProfileResetModal: React.FC<ProfileResetModalProps> = ({
 
           {/* Confirmation Input */}
           <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-[var(--lux-text)] mb-2">
               Type <span className="font-mono font-bold text-red-600">RESET PROFILE</span> to confirm:
             </label>
             <input
@@ -141,7 +141,7 @@ export const ProfileResetModal: React.FC<ProfileResetModalProps> = ({
               }}
               placeholder="Type here..."
               disabled={isLoading}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent disabled:opacity-50 disabled:bg-gray-100"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent disabled:opacity-50 disabled:bg-[var(--lux-surface)]"
             />
             {error && (
               <p className="mt-2 text-sm text-red-600">{error}</p>
@@ -153,7 +153,7 @@ export const ProfileResetModal: React.FC<ProfileResetModalProps> = ({
             <button
               onClick={handleClose}
               disabled={isLoading}
-              className="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+              className="flex-1 px-4 py-2 bg-[var(--lux-surface)] hover:bg-gray-200 text-[var(--lux-text)] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
             >
               Cancel
             </button>

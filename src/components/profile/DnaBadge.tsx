@@ -305,11 +305,11 @@ export const DnaBadgeTooltip: React.FC<DnaBadgeTooltipProps> = ({
         >
           <div className="font-semibold mb-1">{theme.name}</div>
           {description && <div className="text-gray-300">{description}</div>}
-          <div className="text-gray-400 text-xs mt-1">
+          <div className="text-[var(--lux-text-muted)] text-xs mt-1">
             Accent: {theme.accent}
           </div>
           <div
-            className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"
+            className="absolute top-full left-1/2 transform -translate-x-1/2 border border-transparent border-t-gray-900"
             style={{ marginTop: '-2px' }}
           />
         </motion.div>

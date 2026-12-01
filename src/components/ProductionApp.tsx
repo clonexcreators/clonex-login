@@ -1,18 +1,15 @@
 // CloneX Universal Login - Production App (Full UI) with Error Boundaries
-// v2.0.0: Uses self-contained UniversalLoginButton for portable auth UI
+// v4.0.0: Embed module auth (replaces wagmi/RainbowKit/Zustand)
+// Auth is provided by EmbedAuthProvider from universal-login-pkg v3.0.0
 
-import React, { lazy, Suspense, useState, useEffect, Component, ErrorInfo, ReactNode } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { WagmiProvider } from 'wagmi';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RainbowKitProvider, darkTheme } from '@rainbow-me/rainbowkit';
-import '@rainbow-me/rainbowkit/styles.css';
-import { useCloneXAuth } from '../hooks/useCloneXAuth';
-import { useAuthStore } from '../stores/authStore';
+import React, { lazy, Suspense, useEffect, Component, ErrorInfo, ReactNode } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { EmbedAuthProvider } from '../embed/AuthProvider';
+import '../embed/embed.css';
+import { useGmAuth } from '../hooks/useGmAuth';
 import { useDNAThemes } from '../hooks/useDNAThemes';
-import { ENV_CONFIG } from '../config/environment';
-import { wagmiConfig } from '../config/wagmiConfig';
-import { UniversalLoginButton } from './UniversalLogin';
+import { LuxuryNavbar } from './nav';
+import { DNAIcon } from '../embed/assets/dnaIcon';
 
 // Error Boundary Component
 interface ErrorBoundaryProps {
@@ -43,18 +40,18 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (this.state.hasError) {
       return this.props.fallback || (
         <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full bg-white/90 backdrop-blur-md rounded-2xl border-2 border-red-300 shadow-lg p-8">
-            <h2 className="text-2xl font-black uppercase mb-4 text-red-600">
+          <div className="max-w-2xl w-full bg-white/90 backdrop-blur-md rounded-2xl border border-[var(--lux-border)] shadow-lg p-8">
+            <h2 className="text-2xl font-semibold mb-4 text-red-600">
               Application Error
             </h2>
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+            <div className="bg-red-50 border border-red-100 rounded-lg p-4 mb-4">
               <p className="font-mono text-sm text-red-800 break-words">
                 {this.state.error?.message || 'Unknown error occurred'}
               </p>
             </div>
             <button
               onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-pink-500 text-white rounded-lg font-bold uppercase hover:bg-pink-600 transition-all"
+              className="px-6 py-3 bg-[var(--accent)] text-[var(--accent-contrast)] rounded-lg font-bold uppercase hover:brightness-110 transition-all"
             >
               Reload Page
             </button>
@@ -74,9 +71,22 @@ const ProfilePageEnhanced = lazy(() =>
   }))
 );
 
+// CloneOS desktop authorization handoff page — chrome-free, security-sensitive.
+const DesktopAuth = lazy(() =>
+  import('./DesktopAuth').then(module => ({
+    default: module.DesktopAuth || module.default
+  }))
+);
+
 const ProductionNFTDashboard = lazy(() =>
   import('./ProductionNFTDashboard').then(module => ({
     default: module.ProductionNFTDashboard || module.default
+  }))
+);
+
+const MyCollectionPage = lazy(() =>
+  import('./MyCollectionPage').then(module => ({
+    default: module.MyCollectionPage || module.default
   }))
 );
 
@@ -84,66 +94,37 @@ const ProductionNFTDashboard = lazy(() =>
 const LoadingScreen = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
     <div className="text-center">
-      <div className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }}></div>
-      <p className="font-black text-lg dna-accent-text">
-        LOADING CLONEX DNA...
+      <div className="w-16 h-16 border border-t-transparent rounded-full animate-spin mx-auto mb-4" style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }}></div>
+      <p className="font-semibold text-2xl dna-accent-text uppercase tracking-wider">
+        CLONEX
+      </p>
+      <p className="font-bold text-sm text-[var(--lux-text-muted)] mt-1">
+        DNA Decoding
       </p>
     </div>
   </div>
 );
 
-// Navigation Bar - Clean design with UniversalLoginButton
-interface NavigationBarProps {
-  onNavigate: (view: 'home' | 'profile' | 'collections') => void;
-  currentView: 'home' | 'profile' | 'collections';
-}
-
-const NavigationBar: React.FC<NavigationBarProps> = ({ onNavigate, currentView }) => {
-  return (
-    <nav className="dna-nav sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo — uses theme accent */}
-          <div className="flex-shrink-0">
-            <h1 className="text-2xl font-black uppercase tracking-wider dna-accent-text">
-              CLONEX DNA
-            </h1>
-          </div>
-
-          {/* Universal Login Button - Self-contained auth UI with navigation */}
-          <div className="flex items-center">
-            <UniversalLoginButton
-              routes={{
-                profile: '#profile',
-                collections: '#collections'
-              }}
-              onNavigate={(route) => {
-                // Handle internal navigation from modal
-                if (route === '#profile') onNavigate('profile');
-                else if (route === '#collections') onNavigate('collections');
-              }}
-              variant="default"
-            />
-          </div>
-        </div>
-      </div>
-    </nav>
-  );
-};
-
 // Main App Content
 // DNA Theme Integration: useDNAThemes at app level drives the entire page theme
 const AppContent: React.FC = () => {
-  const { authStatus, nftData } = useCloneXAuth();
+  const { authStatus, nftData } = useGmAuth();
   const { activeDNA, refreshOwnedDNA } = useDNAThemes();
-  const [currentView, setCurrentView] = useState<'home' | 'profile' | 'collections'>('home');
+  const location = useLocation();
+
+  // Derive currentView from URL path
+  const currentView = (() => {
+    if (location.pathname === '/profile') return 'profile' as const;
+    if (location.pathname === '/collections') return 'collections' as const;
+    return 'home' as const;
+  })();
 
   // Wire NFT data → DNA theme extraction on auth state changes
   useEffect(() => {
-    if (nftData?.nfts && nftData.nfts.length > 0) {
-      refreshOwnedDNA(nftData.nfts);
+    if (nftData?.nftCollections && nftData.nftCollections.length > 0) {
+      refreshOwnedDNA(nftData.nftCollections);
     }
-  }, [nftData?.nfts, refreshOwnedDNA]);
+  }, [nftData?.nftCollections, refreshOwnedDNA]);
 
   // Dev-only DNA theme diagnostics (behind env flag)
   useEffect(() => {
@@ -166,28 +147,30 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Background comes from body via var(--dna-background) in dna.css */}
-
-      {/* Navigation Bar with UniversalLoginButton */}
-      <NavigationBar
-        onNavigate={setCurrentView}
-        currentView={currentView}
+      {/* Luxury Navbar — shared source-of-truth */}
+      <LuxuryNavbar
+        routes={{
+          profile: '/profile',
+          collections: '/collections',
+        }}
       />
 
       {!showAuthenticatedContent ? (
-        // Unauthenticated welcome screen
-        <div className="flex items-center justify-center p-4 mt-8">
-          <div className="max-w-md w-full bg-white/80 backdrop-blur-md rounded-2xl border-2 p-8 text-center accent-border">
-            <h2 className="text-3xl font-black uppercase mb-4 dna-accent-text">
+        // Unauthenticated welcome screen — luxury minimal
+        <div className="flex items-center justify-center p-4 mt-16">
+          <div className="max-w-md w-full text-center">
+            <DNAIcon
+              width={64}
+              height={64}
+              className="mx-auto mb-6"
+              style={{ color: 'var(--lux-text)', opacity: 0.3 }}
+            />
+            <h2 className="text-3xl font-light tracking-tight mb-3" style={{ color: 'var(--lux-text)' }}>
               Welcome to CloneX
             </h2>
-            <p className="text-gray-700 font-bold mb-6">
-              Connect your wallet and sign in to access your CloneX DNA profile
+            <p className="text-sm mb-8" style={{ color: 'var(--lux-text-muted)' }}>
+              Connect your wallet and sign in to access your DNA profile.
             </p>
-            {/* Use UniversalLoginButton for welcome screen too */}
-            <div className="flex justify-center">
-              <UniversalLoginButton variant="default" />
-            </div>
           </div>
         </div>
       ) : (
@@ -196,25 +179,17 @@ const AppContent: React.FC = () => {
           <Suspense fallback={<LoadingScreen />}>
             {currentView === 'home' && (
               <div className="max-w-7xl mx-auto px-4">
-                <div className="bg-white/80 backdrop-blur-md rounded-2xl border-2 accent-border p-8 mb-6">
-                  <h2 className="text-3xl font-black uppercase mb-4 dna-accent-text">
-                    Dashboard
-                  </h2>
-                  <p className="text-gray-700 font-bold mb-4">
-                    Welcome to your CloneX DNA Sequencer
-                  </p>
-                </div>
                 <ProductionNFTDashboard />
               </div>
             )}
 
             {currentView === 'profile' && (
-              <ProfilePageEnhanced onNavigateBack={() => setCurrentView('home')} />
+              <ProfilePageEnhanced />
             )}
 
             {currentView === 'collections' && (
               <div className="max-w-7xl mx-auto px-4">
-                <ProductionNFTDashboard />
+                <MyCollectionPage />
               </div>
             )}
           </Suspense>
@@ -224,41 +199,33 @@ const AppContent: React.FC = () => {
   );
 };
 
-// QueryClient for TanStack Query
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: ENV_CONFIG.cacheTimeout,
-      refetchOnWindowFocus: false,
-      retry: false,
-    },
-  },
-});
-
 // Main Production App Export
 export const ProductionApp: React.FC = () => {
   return (
     <ErrorBoundary>
-      <WagmiProvider config={wagmiConfig}>
-        <QueryClientProvider client={queryClient}>
-          <RainbowKitProvider
-            theme={darkTheme({
-              accentColor: '#ec4899', // pink-500
-              accentColorForeground: 'white',
-              borderRadius: 'large',
-            })}
-          >
-            <Router>
-              <Routes>
-                <Route path="/" element={<AppContent />} />
-                <Route path="/profile" element={<AppContent />} />
-                <Route path="/collections" element={<AppContent />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Router>
-          </RainbowKitProvider>
-        </QueryClientProvider>
-      </WagmiProvider>
+      <EmbedAuthProvider config={{
+        apiBase: import.meta.env.VITE_API_BASE_URL || 'https://api.clonex.wtf',
+        walletConnect: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID
+          ? { projectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID }
+          : undefined,
+      }}>
+        <Router>
+          <Routes>
+            <Route path="/" element={<AppContent />} />
+            <Route path="/profile" element={<AppContent />} />
+            <Route path="/collections" element={<AppContent />} />
+            <Route
+              path="/desktop-auth"
+              element={
+                <Suspense fallback={<LoadingScreen />}>
+                  <DesktopAuth />
+                </Suspense>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Router>
+      </EmbedAuthProvider>
     </ErrorBoundary>
   );
 };

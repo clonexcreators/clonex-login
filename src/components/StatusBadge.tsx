@@ -14,29 +14,32 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   size = 'md',
   pulse = false,
 }) => {
+  // Luxury editorial: quiet pills with subtle accent tinting
   const statusClasses = {
-    active: "bg-cyan-500 text-white border-2 border-cyan-600 shadow-sm shadow-cyan-500/50",
-    loading: "bg-yellow-400 text-black border-2 border-yellow-500 shadow-sm shadow-yellow-400/50",
-    error: "bg-red-500 text-white border-2 border-red-600 shadow-sm shadow-red-500/50",
-    success: "bg-green-500 text-white border-2 border-green-600 shadow-sm shadow-green-500/50",
-    verified: "bg-purple-500 text-white border-2 border-purple-600 shadow-sm shadow-purple-500/50",
-    processing: "bg-orange-400 text-black border-2 border-orange-500 shadow-sm shadow-orange-400/50",
+    active: "bg-[var(--lux-accent)]/10 text-[var(--lux-accent)]",
+    loading: "bg-amber-500/10 text-amber-600",
+    error: "bg-red-500/10 text-red-500",
+    success: "bg-emerald-500/10 text-emerald-600",
+    verified: "bg-[var(--lux-accent)]/10 text-[var(--lux-accent)]",
+    processing: "bg-amber-500/10 text-amber-600",
   };
-  
+
   const sizeClasses = {
-    sm: "px-2 py-1 text-xs",
-    md: "px-3 py-1.5 text-sm",
+    sm: "px-2 py-0.5 text-[10px]",
+    md: "px-2.5 py-1 text-xs",
   };
-  
+
   return (
     <div
       className={clsx(
-        "inline-block font-bold uppercase tracking-wide rounded-xl",
+        "inline-flex items-center gap-1 font-semibold uppercase tracking-wider rounded-full",
         statusClasses[status],
         sizeClasses[size],
         pulse && "animate-pulse"
       )}
     >
+      {/* Tiny status dot */}
+      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60" />
       {text}
     </div>
   );

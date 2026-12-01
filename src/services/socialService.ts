@@ -11,9 +11,24 @@ export interface SocialConnection {
   verifiedAt: string | null
 }
 
+export interface EmailConnection {
+  address: string | null
+  verified: boolean
+  verifiedAt: string | null
+}
+
+export interface SocialLink {
+  url?: string | null
+  username?: string | null
+}
+
 export interface SocialConnections {
   discord?: SocialConnection
   x?: SocialConnection
+  email?: EmailConnection
+  website?: SocialLink
+  youtube?: SocialLink
+  instagram?: SocialLink & { enabled?: boolean; comingSoon?: boolean }
 }
 
 export interface OAuthInitResponse {
@@ -281,10 +296,100 @@ export const openOAuthPopup = (
   })
 }
 
+/**
+ * Save social links (website, youtube, instagram) to profile
+ * These are self-reported fields saved via the profile update endpoint
+ */
+export const saveSocialLinks = async (links: {
+  website?: string | null
+  youtube?: string | null
+  instagram?: string | null
+  email?: string | null
+}): Promise<{ success: boolean; error?: string }> => {
+  try {
+    const response = await fetch(`${API_BASE}/api/user/profile`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        social: links
+      })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to save social links')
+    }
+
+    return { success: true }
+  } catch (error: any) {
+    console.error('Save social links error:', error)
+    return { success: false, error: error.message || 'Failed to save social links' }
+  }
+}
+
+/**
+ * Send OTP verification code to an email address
+ */
+export const sendEmailOTP = async (
+  email: string
+): Promise<{ success: boolean; message?: string; expiresIn?: string; error?: string }> => {
+  try {
+    const response = await fetch(`${API_BASE}/api/user/email/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ email })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to send verification code')
+    }
+
+    return data
+  } catch (error: any) {
+    console.error('Send email OTP error:', error)
+    return { success: false, error: error.message || 'Failed to send verification code' }
+  }
+}
+
+/**
+ * Verify email OTP code
+ */
+export const verifyEmailOTP = async (
+  otp: string
+): Promise<{ success: boolean; email?: string; verifiedAt?: string; error?: string }> => {
+  try {
+    const response = await fetch(`${API_BASE}/api/user/email/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ otp })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to verify code')
+    }
+
+    return data
+  } catch (error: any) {
+    console.error('Verify email OTP error:', error)
+    return { success: false, error: error.message || 'Failed to verify code' }
+  }
+}
+
 export const socialService = {
   initiateSocialOAuth,
   disconnectSocialPlatform,
   handleOAuthCallback,
   completeOAuth,
-  openOAuthPopup
+  openOAuthPopup,
+  saveSocialLinks,
+  sendEmailOTP,
+  verifyEmailOTP
 }

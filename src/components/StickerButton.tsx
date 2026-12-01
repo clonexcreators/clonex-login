@@ -24,15 +24,15 @@ export const StickerButton: React.FC<StickerButtonProps> = ({
   const getVariantClasses = () => {
     switch (variant) {
       case 'primary':
-        return 'bg-gradient-to-r from-pink-500 to-purple-600 text-white border-white hover:from-pink-600 hover:to-purple-700 shadow-pink-500/25';
+        return 'bg-[var(--lux-accent)] text-[var(--lux-accent-contrast,#fff)] border-transparent hover:brightness-110 shadow-sm';
       case 'secondary':
-        return 'bg-gradient-to-r from-teal-400 to-cyan-500 text-black border-black hover:from-teal-500 hover:to-cyan-600 shadow-teal-500/25';
+        return 'bg-[var(--lux-surface)] text-[var(--lux-text)] border-[var(--lux-border)] hover:border-[var(--lux-border-hover)] shadow-sm';
       case 'danger':
-        return 'bg-gradient-to-r from-red-500 to-pink-600 text-white border-white hover:from-red-600 hover:to-pink-700 shadow-red-500/25';
+        return 'bg-red-500 text-white border-transparent hover:brightness-110 shadow-sm';
       case 'ghost':
-        return 'bg-white text-gray-800 border-gray-800 hover:bg-gray-50 shadow-gray-500/25';
+        return 'bg-transparent text-[var(--lux-text-muted)] border-[var(--lux-border)] hover:bg-[var(--lux-surface)]';
       default:
-        return 'bg-gray-100 text-gray-600 border-gray-300';
+        return 'bg-[var(--lux-surface)] text-[var(--lux-text-muted)] border-[var(--lux-border)]';
     }
   };
 
@@ -66,12 +66,12 @@ export const StickerButton: React.FC<StickerButtonProps> = ({
       className={`
         ${getVariantClasses()}
         ${getSizeClasses()}
-        font-black uppercase tracking-wider rounded-2xl border-4
+        font-semibold uppercase tracking-wider rounded-2xl border
         transform transition-all duration-200
         hover:scale-105 active:scale-95
-        shadow-lg hover:shadow-xl
+        shadow-sm hover:shadow-md
         disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none
-        focus:outline-none focus:ring-4 focus:ring-purple-500/50
+        focus:outline-none focus:ring-2 focus:ring-[var(--lux-accent)]/30
         ${className}
       `}
     >

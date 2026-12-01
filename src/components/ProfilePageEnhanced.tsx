@@ -1,16 +1,14 @@
 // CloneX Universal Login - Enhanced Profile Page (v3.7.0 - Single Page Consolidated)
 // Refactored: Removed tabbed interface, consolidated ALL profile features into single cohesive page
 import React, { useState, useEffect } from 'react'
-import { useAccount } from 'wagmi'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useCloneXAuth } from '../hooks/useCloneXAuth'
+import { useGmAuth } from '../hooks/useGmAuth'
 import { useDNAThemes } from '../hooks/useDNAThemes'
 import { DNA_THEMES } from '../theme/dna'
 import { DEFAULT_AVATAR_SIMPLE } from '../constants/defaultAvatar'
 
 // Phase 2.5 Enhanced Components
-import AvatarPicker from './profile/AvatarPicker'
-import AvatarUploader from './profile/AvatarUploader'
+import { AvatarEditorModal } from './profile/AvatarEditorModal'
 import { SocialConnections } from './profile/SocialConnections'
 import { ProfileResetModal } from './profile/ProfileResetModal'
 import { WarmDelegation } from './profile/WarmDelegation'
@@ -29,7 +27,6 @@ import {
 } from './AccessibilityUtils'
 
 import { avatarService, NFTAvatar } from '../services/avatarService'
-import { useAuthStore } from '../stores/authStore'
 
 interface ProfilePageProps {
   onNavigateBack?: () => void
@@ -69,6 +66,21 @@ interface UserProfile {
       username: string | null
       verifiedAt: string | null
     }
+    email?: {
+      address: string | null
+      verified: boolean
+      verifiedAt: string | null
+    }
+    website?: {
+      url: string | null
+    }
+    youtube?: {
+      url: string | null
+    }
+    instagram?: {
+      username: string | null
+      verified?: boolean
+    }
   }
   privacy: {
     profilePublic: boolean
@@ -88,21 +100,20 @@ interface UserProfile {
 // Section Header Component
 const SectionHeader: React.FC<{ title: string; icon: React.ReactNode }> = ({ title, icon }) => (
   <div className="flex items-center gap-3 mb-4">
-    <div className="w-8 h-8 rounded-lg bg-gray-100 border-2 border-[#1C1C1C] flex items-center justify-center">
+    <div className="w-8 h-8 rounded-lg bg-[var(--lux-surface)] border border-[var(--lux-border)] flex items-center justify-center">
       {icon}
     </div>
-    <h3 className="text-lg font-bold text-black">{title}</h3>
+    <h3 className="text-lg font-bold text-[var(--lux-text)]">{title}</h3>
   </div>
 )
 
 // Section Divider
 const SectionDivider: React.FC = () => (
-  <div className="border-t-2 border-[#1C1C1C] my-8" />
+  <div className="border-t border-[var(--lux-border)] my-8" />
 )
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
-  const { address } = useAccount()
-  const { isAuthenticated, nftData } = useCloneXAuth()
+  const { wallet, isAuthenticated, nftData, user: gmUser, updateUserProfile, refreshSession } = useGmAuth()
 
   // DNA Theme system
   const {
@@ -128,9 +139,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
     showWallet: false
   })
 
-  // Avatar modals state
-  const [showAvatarPicker, setShowAvatarPicker] = useState(false)
-  const [showAvatarUploader, setShowAvatarUploader] = useState(false)
+  // Username editing state
+  const [isEditingName, setIsEditingName] = useState(false)
+  const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null)
+  const [usernameCheckMsg, setUsernameCheckMsg] = useState('')
+  const [checkingUsername, setCheckingUsername] = useState(false)
+  const [usernameChangeInfo, setUsernameChangeInfo] = useState<{
+    remainingChanges: number; maxChangesPerDay: number
+  }>({ remainingChanges: 2, maxChangesPerDay: 2 })
+  const usernameCheckTimeout = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Avatar modal state (combined editor)
+  const [showAvatarEditor, setShowAvatarEditor] = useState(false)
   const [showResetModal, setShowResetModal] = useState(false)
 
   // Theme state
@@ -150,30 +170,50 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
     }
   }, [darkMode])
 
-  // Apply Murakami finish
-  useEffect(() => {
-    if (murakamiEnabled && hasMurakamiDrip) {
-      document.documentElement.setAttribute('data-finish', 'murakami')
-    } else {
-      document.documentElement.removeAttribute('data-finish')
-    }
-  }, [murakamiEnabled, hasMurakamiDrip])
+  // Murakami Drip finish — DISABLED pending redesign (v3.8.0)
+  // The toggle state (murakamiEnabled) and detection (hasMurakamiDrip) are preserved.
+  // When re-implementing, restore the data-finish attribute and scroll parallax logic here.
+  // See git history for the previous implementation.
+  //
+  // useEffect(() => {
+  //   if (murakamiEnabled && hasMurakamiDrip) {
+  //     document.documentElement.setAttribute('data-finish', 'murakami')
+  //   } else {
+  //     document.documentElement.removeAttribute('data-finish')
+  //   }
+  // }, [murakamiEnabled, hasMurakamiDrip])
+  //
+  // Scroll listener also disabled (no CSS rules to drive)
+
 
   // Sync murakami state when NFT data loads
   useEffect(() => {
     setMurakamiEnabled(hasMurakamiDrip)
   }, [hasMurakamiDrip])
 
+  // Sync avatar from useGmAuth back to local profile state
+  // This ensures the Profile Page avatar updates in real-time when changed
+  // via the AvatarEditorModal or any other source
+  useEffect(() => {
+    if (gmUser?.avatar && profile) {
+      const gmAvatarUrl = gmUser.avatar.url
+      const localAvatarUrl = profile.avatar?.url
+      if (gmAvatarUrl && gmAvatarUrl !== localAvatarUrl) {
+        setProfile(prev => prev ? { ...prev, avatar: gmUser.avatar as any } : null)
+      }
+    }
+  }, [gmUser?.avatar?.url])
+
   // Fetch profile on mount
   useEffect(() => {
-    if (!isAuthenticated || !address) {
+    if (!isAuthenticated || !wallet) {
       setError('Please authenticate to view your profile')
       setLoading(false)
       return
     }
 
     fetchProfile()
-  }, [isAuthenticated, address])
+  }, [isAuthenticated, wallet])
 
   const fetchProfile = async () => {
     try {
@@ -226,39 +266,34 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
         setProfile(normalizedProfile)
         setDisplayName(normalizedProfile.displayName || '')
         setBio(normalizedProfile.bio || '')
+        // If user already has a display name, start in locked mode
+        if (normalizedProfile.displayName) {
+          setIsEditingName(false)
+        } else {
+          setIsEditingName(true) // First-time users start in edit mode
+        }
+        // Capture username change rate limit info
+        if (data.profile.usernameChangeInfo) {
+          setUsernameChangeInfo({
+            remainingChanges: data.profile.usernameChangeInfo.remainingChanges ?? 2,
+            maxChangesPerDay: data.profile.usernameChangeInfo.maxChangesPerDay ?? 2
+          })
+        }
         setPrivacy(data.profile.privacy)
 
-        // Sync profile avatar and displayName to global auth store
-        // This ensures WalletButton shows correct avatar on page load
-        useAuthStore.getState().updateUserProfile({
-          displayName: normalizedProfile.displayName,
-          bio: normalizedProfile.bio,
-          avatar: normalizedProfile.avatar
-        })
+        // Refresh embed session so global auth state reflects profile changes
+        // (WalletButton, Connect Modal, etc. derive from embed state)
+        refreshSession()
 
         // Refresh DNA themes from NFT data
-        if (nftData) {
-          let allNFTs: any[] = []
-
-          if (nftData.nfts && Array.isArray(nftData.nfts)) {
-            allNFTs = nftData.nfts
-          } else if (nftData.breakdown) {
-            allNFTs = [
-              ...(nftData.breakdown.direct?.nfts || []),
-              ...(nftData.breakdown.delegated?.nfts || [])
-            ]
-          } else if (nftData.nftCollections) {
-            allNFTs = [
-              ...(nftData.nftCollections.clonex?.tokens || []),
-              ...(nftData.nftCollections.animus?.tokens || []),
-              ...(nftData.nftCollections.animus_eggs?.tokens || []),
-              ...(nftData.nftCollections.clonex_vials?.tokens || [])
-            ]
-          }
-
-          if (allNFTs.length > 0) {
-            refreshOwnedDNA(allNFTs)
-          }
+        // Map NFTItem[] into the shape refreshOwnedDNA expects:
+        //   { collection, metadata: { dna, attributes, ... } }
+        if (nftData && nftData.nfts && nftData.nfts.length > 0) {
+          const mappedNFTs = nftData.nfts.map((nft: any) => ({
+            collection: nft.collection,
+            metadata: nft.traits || {},
+          }))
+          refreshOwnedDNA(mappedNFTs)
         }
       }
     } catch (err: any) {
@@ -269,8 +304,82 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
     }
   }
 
+  // Debounced username availability check
+  const checkUsernameAvailability = (name: string) => {
+    // Clear previous timeout
+    if (usernameCheckTimeout.current) {
+      clearTimeout(usernameCheckTimeout.current)
+    }
+
+    const trimmed = name.trim()
+
+    // Reset if empty or same as current
+    if (!trimmed || trimmed === profile?.displayName) {
+      setUsernameAvailable(null)
+      setUsernameCheckMsg('')
+      setCheckingUsername(false)
+      return
+    }
+
+    // Client-side validation
+    if (trimmed.length < 3) {
+      setUsernameAvailable(false)
+      setUsernameCheckMsg('Must be at least 3 characters')
+      return
+    }
+    if (trimmed.length > 30) {
+      setUsernameAvailable(false)
+      setUsernameCheckMsg('Must be 30 characters or fewer')
+      return
+    }
+    if (!/^[a-zA-Z0-9_\- ]+$/.test(trimmed)) {
+      setUsernameAvailable(false)
+      setUsernameCheckMsg('Only letters, numbers, spaces, hyphens, underscores')
+      return
+    }
+
+    setCheckingUsername(true)
+    setUsernameAvailable(null)
+    setUsernameCheckMsg('Checking...')
+
+    // Debounce 500ms
+    usernameCheckTimeout.current = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `https://api.clonex.wtf/api/user/profile/check-username?name=${encodeURIComponent(trimmed)}`,
+          { credentials: 'include' }
+        )
+        const data = await response.json()
+
+        if (data.success) {
+          setUsernameAvailable(data.available)
+          setUsernameCheckMsg(data.available ? '✓ Available' : (data.reason || 'Name is taken'))
+        }
+      } catch {
+        setUsernameCheckMsg('')
+        setUsernameAvailable(null)
+      } finally {
+        setCheckingUsername(false)
+      }
+    }, 500)
+  }
+
+  // Handle display name input change with availability check
+  const handleDisplayNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value
+    setDisplayName(value)
+    checkUsernameAvailability(value)
+  }
+
   const saveProfile = async () => {
     try {
+      // Validate username availability before saving
+      const nameChanged = displayName.trim() !== (profile?.displayName || '')
+      if (nameChanged && usernameAvailable === false) {
+        setError(usernameCheckMsg || 'Please choose an available username')
+        return
+      }
+
       setSaving(true)
       setError(null)
       setSuccessMessage(null)
@@ -287,20 +396,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
         })
       })
 
+      const data = await response.json()
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || `Failed to update profile: ${response.statusText}`)
+        throw new Error(data.error || `Failed to update profile: ${response.statusText}`)
       }
 
-      const data = await response.json()
       if (data.success && data.profile) {
         setProfile(data.profile)
+        setIsEditingName(false) // Lock name field after saving
+        setUsernameAvailable(null)
+        setUsernameCheckMsg('')
 
-        // Also update global auth store so WalletButton reflects name change immediately
-        useAuthStore.getState().updateUserProfile({
-          displayName: data.profile.displayName,
-          bio: data.profile.bio
-        })
+        // Update username change info if returned
+        if (data.profile.usernameChangeInfo) {
+          setUsernameChangeInfo({
+            remainingChanges: data.profile.usernameChangeInfo.remainingChanges ?? 2,
+            maxChangesPerDay: data.profile.usernameChangeInfo.maxChangesPerDay ?? 2
+          })
+        }
+
+        // Refresh embed session so WalletButton reflects name change immediately
+        refreshSession()
 
         setSuccessMessage('Profile updated successfully!')
         setTimeout(() => setSuccessMessage(null), 3000)
@@ -355,13 +471,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
       const response = await avatarService.setNFTAvatar(nft)
 
       if (response.success && response.profile) {
-        // Update local profile state
+        // Update local profile state immediately for instant feedback
         setProfile(prev => prev ? { ...prev, avatar: response.profile.avatar } : null)
 
-        // Also update global auth store so WalletButton reflects change immediately
-        useAuthStore.getState().updateUserProfile({
-          avatar: response.profile.avatar
-        })
+        // Refresh full profile from server to ensure all data is in sync
+        // This guarantees avatar shape consistency across all components
+        await fetchProfile()
 
         setSuccessMessage('Avatar updated successfully!')
         setTimeout(() => setSuccessMessage(null), 3000)
@@ -377,14 +492,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
   const handleCustomAvatarUpload = async (avatarUrl: string) => {
     try {
       await fetchProfile()
-
-      // Also update global auth store with the new uploaded avatar
-      useAuthStore.getState().updateUserProfile({
-        avatar: {
-          url: avatarUrl,
-          type: 'uploaded'
-        }
-      })
 
       setSuccessMessage('Custom avatar uploaded successfully!')
       setTimeout(() => setSuccessMessage(null), 3000)
@@ -409,13 +516,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
   const getProfileCompletion = (): number => {
     if (!profile) return 0
     let completed = 0
-    const total = 6
+    const total = 8
 
     if (profile.displayName) completed++
     if (profile.bio) completed++
     if (profile.avatar.type !== 'default') completed++
     if (profile.social.discord?.verified) completed++
     if (profile.social.x?.verified) completed++
+    if (profile.social.email?.verified) completed++
+    if (profile.social.website?.url || profile.social.youtube?.url || profile.social.instagram?.username) completed++
     if (activeDNA) completed++
 
     return Math.round((completed / total) * 100)
@@ -445,22 +554,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
     let animusEggsCount = nftData.collections?.animus_eggs || nftData.nftCollections?.animus_eggs?.count || 0
     let clonexVialsCount = nftData.collections?.clonex_vials || nftData.nftCollections?.clonex_vials?.count || 0
 
-    // Get owned/delegated breakdown
+    // Get owned/delegated breakdown (shape: { owned: { clonex: N }, delegated: { clonex: N } })
     const breakdown = nftData.breakdown
-    const clonexOwned = breakdown?.direct?.collections?.clonex || 0
-    const clonexDelegated = breakdown?.delegated?.collections?.clonex || 0
-    const animusOwned = breakdown?.direct?.collections?.animus || 0
-    const animusDelegated = breakdown?.delegated?.collections?.animus || 0
+    const clonexOwned = breakdown?.owned?.clonex || 0
+    const clonexDelegated = breakdown?.delegated?.clonex || 0
+    const animusOwned = breakdown?.owned?.animus || 0
+    const animusDelegated = breakdown?.delegated?.animus || 0
 
     // Calculate total delegated and owned
-    const delegatedCount = (breakdown?.delegated?.total) ||
-      (clonexDelegated + animusDelegated +
-        (breakdown?.delegated?.collections?.animus_eggs || 0) +
-        (breakdown?.delegated?.collections?.clonex_vials || 0))
-    const ownedCount = (breakdown?.direct?.total) ||
-      (clonexOwned + animusOwned +
-        (breakdown?.direct?.collections?.animus_eggs || 0) +
-        (breakdown?.direct?.collections?.clonex_vials || 0))
+    const delegatedCount = breakdown
+      ? Object.values(breakdown.delegated || {}).reduce((s: number, n: any) => s + (Number(n) || 0), 0)
+      : 0
+    const ownedCount = breakdown
+      ? Object.values(breakdown.owned || {}).reduce((s: number, n: any) => s + (Number(n) || 0), 0)
+      : clonexCount + animusCount + animusEggsCount + clonexVialsCount
 
     // Calculate from NFT array if collections are empty
     if (clonexCount === 0 && animusCount === 0 && nftData.nfts && nftData.nfts.length > 0) {
@@ -488,7 +595,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
       clonexDelegated,
       animusOwned,
       animusDelegated,
-      hasBreakdown: !!(breakdown?.direct || breakdown?.delegated)
+      hasBreakdown: !!(breakdown?.owned || breakdown?.delegated)
     }
   }
 
@@ -505,11 +612,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
         >
           <div className="text-center">
             <motion.div
-              className="w-16 h-16 border-4 border-[#1C1C1C] border-t-transparent rounded-full mx-auto mb-4"
+              className="w-16 h-16 border border-[var(--lux-border)] border-t-[var(--accent)] rounded-full mx-auto mb-4"
               animate={{ rotate: 360 }}
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             />
-            <p className="text-black font-medium">Loading profile...</p>
+            <p className="text-[var(--lux-text)] font-medium">Loading profile...</p>
           </div>
         </motion.div>
       </ResponsiveContainer>
@@ -527,12 +634,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
         >
           <ResponsiveCard variant="elevated" className="max-w-md">
             <div className="text-center p-6">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-[#1C1C1C]">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-[var(--lux-border)]">
                 <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-bold text-black mb-2">Error Loading Profile</h3>
+              <h3 className="text-lg font-bold text-[var(--lux-text)] mb-2">Error Loading Profile</h3>
               <p className="text-red-700 mb-4">{error}</p>
               <AccessibleButton onClick={fetchProfile} variant="primary">
                 Try Again
@@ -564,15 +671,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
               ================================================ */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-black text-black tracking-tight">Profile Settings</h1>
-              <p className="text-[#4A4A4A] font-medium mt-1">Manage your CloneX identity</p>
+              <h1 className="text-3xl font-semibold text-[var(--lux-text)] tracking-tight">Profile Settings</h1>
+              <p className="text-[var(--lux-text-muted)] font-medium mt-1">Manage your CloneX identity</p>
             </div>
             {onNavigateBack && (
               <AccessibleButton
                 onClick={onNavigateBack}
                 variant="outline"
                 ariaLabel="Go back to previous page"
-                className="border-2 border-[#1C1C1C]"
+                className="border border-[var(--lux-border)]"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -591,11 +698,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                 exit={{ opacity: 0, y: -10 }}
               >
                 <LiveRegion politeness="polite">
-                  <div className="bg-[#6EFFC7] border-2 border-[#1C1C1C] rounded-xl p-4 flex items-center gap-3">
-                    <svg className="w-5 h-5 text-black flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="bg-emerald-50 border border-[var(--lux-border)] rounded-xl p-4 flex items-center gap-3">
+                    <svg className="w-5 h-5 text-[var(--lux-text)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <p className="text-black font-medium">{successMessage}</p>
+                    <p className="text-[var(--lux-text)] font-medium">{successMessage}</p>
                   </div>
                 </LiveRegion>
               </motion.div>
@@ -608,7 +715,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                 exit={{ opacity: 0, y: -10 }}
               >
                 <LiveRegion politeness="assertive">
-                  <div className="bg-red-100 border-2 border-[#1C1C1C] rounded-xl p-4 flex items-center gap-3">
+                  <div className="bg-red-100 border border-[var(--lux-border)] rounded-xl p-4 flex items-center gap-3">
                     <svg className="w-5 h-5 text-red-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -624,31 +731,32 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
               ================================================ */}
           <div className="lab-surface p-6">
             <ResponsiveStack direction="responsive" gap={6} align="start">
-              {/* Avatar Display (Read-Only Here) */}
-              <div className="relative flex-shrink-0">
+              {/* Avatar Display with Edit Button */}
+              <div className="relative flex-shrink-0 group">
                 <motion.img
                   src={profile.avatar.url || DEFAULT_AVATAR_SIMPLE}
                   alt="Profile Avatar"
-                  className="w-28 h-28 sm:w-36 sm:h-36 rounded-full object-cover border-4 border-[#1C1C1C]"
+                  className="w-28 h-28 sm:w-36 sm:h-36 rounded-full object-cover border border-[var(--lux-border)]"
                   whileHover={{ scale: 1.02 }}
                   transition={{ type: 'spring', stiffness: 300 }}
                 />
-                {(profile.access.hasAccess || nftStats.eligibleNFTs > 0) && (
-                  <motion.div
-                    className="absolute -bottom-1 -right-1 bg-[#00D26A] text-black text-xs px-2 py-1 rounded-full font-bold border-2 border-[#1C1C1C]"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.3, type: 'spring', stiffness: 500 }}
-                  >
-                    ✓ Access
-                  </motion.div>
-                )}
+                {/* Edit Button - appears on hover */}
+                <button
+                  onClick={() => setShowAvatarEditor(true)}
+                  className="absolute bottom-1 right-1 w-9 h-9 bg-[var(--accent)] rounded-full border border-[var(--lux-border)] flex items-center justify-center shadow-lg hover:brightness-110 transition-all opacity-90 group-hover:opacity-100 hover:scale-110"
+                  aria-label="Edit profile picture"
+                  title="Edit profile picture"
+                >
+                  <svg className="w-4 h-4 text-[var(--lux-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
               </div>
 
               {/* Identity Info */}
               <div className="flex-1 min-w-0">
                 <motion.h2
-                  className="text-2xl font-black text-black mb-1 truncate"
+                  className="text-2xl font-semibold text-[var(--lux-text)] mb-1 truncate"
                   initial={{ x: -20, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ delay: 0.1 }}
@@ -656,47 +764,47 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                   {profile.displayName || 'Anonymous Clone'}
                 </motion.h2>
 
-                <p className="text-[#4A4A4A] font-medium mb-3 font-mono text-sm">
+                <p className="text-[var(--lux-text-muted)] font-medium mb-3 font-mono text-sm">
                   {`${profile.walletAddress.slice(0, 6)}...${profile.walletAddress.slice(-4)}`}
                 </p>
 
                 {/* Stats Row - Uses live nftData from auth hook */}
                 <div className="flex flex-wrap items-center gap-3 mb-3">
                   <span className="lab-badge">
-                    {nftStats.eligibleNFTs} Eligible NFTs
+                    {nftStats.eligibleNFTs} Verified NFTs
                   </span>
                   <span className="lab-badge-accent">
-                    {nftStats.totalNFTs} Total NFTs
+                    {nftStats.ownedNFTs || nftStats.totalNFTs} Owned NFTs
                   </span>
                   {nftStats.delegatedNFTs > 0 && (
                     <span className="lab-badge-primary">
-                      {nftStats.delegatedNFTs} Delegated
+                      {nftStats.delegatedNFTs} Delegated NFTs
                     </span>
                   )}
                 </div>
 
                 {/* Verified Holdings Breakdown - Per Collection */}
                 {(nftStats.clonex > 0 || nftStats.animus > 0) && (
-                  <div className="mt-4 pt-3 border-t border-gray-200">
-                    <p className="text-xs font-bold text-[#4A4A4A] uppercase tracking-wide mb-2">Verified Holdings</p>
-                    <div className="flex flex-wrap gap-3">
+                  <div className="mt-4 pt-3 border-t border-[var(--lux-border)]">
+                    <p className="text-xs font-bold text-[var(--lux-text-muted)] uppercase tracking-wide mb-2">Verified Holdings</p>
+                    <div className="flex flex-wrap gap-4">
                       {nftStats.clonex > 0 && (
-                        <div className="flex items-center gap-2 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg px-3 py-2">
-                          <span className="text-sm font-bold text-purple-900">CLONEX</span>
-                          <span className="bg-[#00D26A] text-black text-xs font-bold px-2 py-0.5 rounded-full">{nftStats.clonex} VERIFIED</span>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--lux-text-muted)]">CloneX</span>
+                          <span className="text-lg font-light text-[var(--lux-text)]">{nftStats.clonex}</span>
                           {nftStats.hasBreakdown && (
-                            <span className="text-xs text-purple-700">
+                            <span className="text-[11px] text-[var(--lux-text-muted)]" style={{ opacity: 0.7 }}>
                               {nftStats.clonexOwned} Owned · {nftStats.clonexDelegated} Delegated
                             </span>
                           )}
                         </div>
                       )}
                       {nftStats.animus > 0 && (
-                        <div className="flex items-center gap-2 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-lg px-3 py-2">
-                          <span className="text-sm font-bold text-blue-900">ANIMUS</span>
-                          <span className="bg-[#00D26A] text-black text-xs font-bold px-2 py-0.5 rounded-full">{nftStats.animus} VERIFIED</span>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--lux-text-muted)]">Animus</span>
+                          <span className="text-lg font-light text-[var(--lux-text)]">{nftStats.animus}</span>
                           {nftStats.hasBreakdown && (
-                            <span className="text-xs text-blue-700">
+                            <span className="text-[11px] text-[var(--lux-text-muted)]" style={{ opacity: 0.7 }}>
                               {nftStats.animusOwned} Owned · {nftStats.animusDelegated} Delegated
                             </span>
                           )}
@@ -709,7 +817,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
             </ResponsiveStack>
 
             {/* Profile Completion */}
-            <div className="mt-6 pt-4 border-t-2 border-[#1C1C1C]">
+            <div className="mt-6 pt-4 border-t border-[var(--lux-border)]">
               <ProgressBar
                 value={profileCompletion}
                 label="Profile Completion"
@@ -722,14 +830,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
           {/* ================================================
               DNA THEME - Compact Inline Section
               ================================================ */}
-          <div className={`lab-surface p-4 ${murakamiEnabled && hasMurakamiDrip ? 'murakami-shimmer' : ''}`}>
+          <div className="lab-surface p-4">
             <div className="flex flex-wrap items-center gap-4">
               {/* DNA Label & Active Indicator */}
               <div className="flex items-center gap-2 min-w-[120px]">
-                <span className="text-sm font-bold text-black">DNA Theme</span>
+                <span className="text-sm font-bold text-[var(--lux-text)]">DNA Theme</span>
                 {activeDNA && (
                   <div
-                    className="w-4 h-4 rounded-full border-2 border-[#1C1C1C]"
+                    className="w-4 h-4 rounded-full border border-[var(--lux-border)]"
                     style={{ backgroundColor: DNA_THEMES[activeDNA]?.accent }}
                     title={DNA_THEMES[activeDNA]?.name}
                   />
@@ -749,8 +857,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                         className={`
                           w-9 h-9 rounded-lg border-2 flex items-center justify-center transition-all
                           ${isActive
-                            ? 'border-[#1C1C1C] scale-110 shadow-md'
-                            : 'border-gray-200 opacity-60 hover:opacity-100 hover:scale-105'
+                            ? 'border-[var(--lux-text)] scale-110 shadow-md'
+                            : 'border-[var(--lux-border)] opacity-60 hover:opacity-100 hover:scale-105'
                           }
                         `}
                         style={{ backgroundColor: isActive ? theme?.accent + '20' : 'transparent' }}
@@ -768,11 +876,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                   })}
                 </div>
               ) : (
-                <span className="text-sm text-[#4A4A4A]">No DNA themes available</span>
+                <span className="text-sm text-[var(--lux-text-muted)]">No DNA themes available</span>
               )}
 
               {/* Divider */}
-              <div className="h-6 w-px bg-gray-300 hidden sm:block" />
+              <div className="h-6 w-px bg-[var(--lux-surface)] hidden sm:block" />
 
               {/* Murakami Drip Toggle - Only show if eligible */}
               {hasMurakamiDrip && (
@@ -781,8 +889,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                   className={`
                     flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all border-2
                     ${murakamiEnabled
-                      ? 'bg-gradient-to-r from-[#FF6BDA] via-[#00FFA3] to-[#5DA3FF] text-white border-[#1C1C1C] shadow-md'
-                      : 'bg-gray-100 text-gray-600 border-gray-300 hover:border-[#FF6BDA]'
+                      ? 'bg-gradient-to-r from-[#FF6BDA] via-[#00FFA3] to-[#5DA3FF] text-white border-[var(--lux-text)] shadow-md'
+                      : 'bg-[var(--lux-surface)] text-[var(--lux-text-muted)] border-gray-300 hover:border-[#FF6BDA]'
                     }
                   `}
                   title={murakamiEnabled ? 'Disable Murakami Drip effect' : 'Enable Murakami Drip effect'}
@@ -793,7 +901,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
               )}
 
               {/* Divider */}
-              <div className="h-6 w-px bg-gray-300 hidden sm:block" />
+              <div className="h-6 w-px bg-[var(--lux-surface)] hidden sm:block" />
 
               {/* Dark Mode Toggle */}
               <button
@@ -801,8 +909,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                 className={`
                   flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all border-2
                   ${darkMode
-                    ? 'bg-[#1C1C1C] text-white border-[#1C1C1C]'
-                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:border-[#1C1C1C]'
+                    ? 'bg-[var(--lux-text)] text-white border-[var(--lux-text)]'
+                    : 'bg-[var(--lux-surface)] text-[var(--lux-text-muted)] border-gray-300 hover:border-[var(--lux-text)]'
                   }
                 `}
                 title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -810,69 +918,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                 {darkMode ? (
                   <>
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
-                    </svg>
-                    <span>Dark</span>
-                  </>
-                ) : (
-                  <>
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clipRule="evenodd" />
                     </svg>
                     <span>Light</span>
                   </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+                    </svg>
+                    <span>Dark</span>
+                  </>
                 )}
               </button>
-            </div>
-          </div>
-
-          {/* ================================================
-              AVATAR SECTION
-              ================================================ */}
-          <div className="lab-surface p-6" id="main-content">
-            <SectionHeader
-              title="Avatar"
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              }
-            />
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <img
-                src={profile.avatar.url || DEFAULT_AVATAR_SIMPLE}
-                alt="Current Avatar"
-                className="w-20 h-20 rounded-full object-cover border-2 border-[#1C1C1C]"
-              />
-              <div className="flex-1">
-                <p className="text-sm text-[#4A4A4A] mb-1">
-                  Type: <span className="font-bold text-black capitalize">{profile.avatar.type}</span>
-                </p>
-                {profile.avatar.type === 'nft' && profile.avatar.nftDetails && (
-                  <p className="text-xs text-[#4A4A4A]">
-                    {profile.avatar.nftDetails.collection} #{profile.avatar.nftDetails.tokenId}
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <AccessibleButton
-                  onClick={() => setShowAvatarPicker(true)}
-                  variant="primary"
-                  className="lab-button-primary px-4 py-2 text-sm"
-                  ariaLabel="Choose avatar from your NFT collection"
-                >
-                  Choose NFT
-                </AccessibleButton>
-                <AccessibleButton
-                  onClick={() => setShowAvatarUploader(true)}
-                  variant="secondary"
-                  className="lab-button-outline px-4 py-2 text-sm"
-                  ariaLabel="Upload a custom avatar image"
-                >
-                  Upload Custom
-                </AccessibleButton>
-              </div>
             </div>
           </div>
 
@@ -890,27 +948,112 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
             />
 
             <div className="space-y-4">
+              {/* Display Name with Edit/Lock */}
               <div>
-                <label className="block text-sm font-bold text-black mb-2" htmlFor="displayName">
-                  Display Name
-                </label>
-                <input
-                  id="displayName"
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  maxLength={50}
-                  placeholder="Enter your display name"
-                  className="lab-input w-full px-4 py-3"
-                  aria-describedby="displayName-help"
-                />
-                <p id="displayName-help" className="mt-1 text-xs text-[#4A4A4A]">
-                  {displayName.length}/50 characters
-                </p>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-bold text-[var(--lux-text)]" htmlFor="displayName">
+                    Username
+                  </label>
+                  {profile.displayName && !isEditingName && (
+                    <button
+                      onClick={() => {
+                        if (usernameChangeInfo.remainingChanges <= 0) {
+                          setError('You can only change your username twice per 24 hours')
+                          return
+                        }
+                        setIsEditingName(true)
+                        setUsernameAvailable(null)
+                        setUsernameCheckMsg('')
+                      }}
+                      className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] hover:underline transition-all"
+                      title={`${usernameChangeInfo.remainingChanges} changes remaining today`}
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                      Edit
+                    </button>
+                  )}
+                </div>
+
+                {isEditingName ? (
+                  <>
+                    <div className="relative">
+                      <input
+                        id="displayName"
+                        type="text"
+                        value={displayName}
+                        onChange={handleDisplayNameChange}
+                        maxLength={30}
+                        placeholder="Choose a unique username"
+                        className={`lab-input w-full px-4 py-3 pr-10 ${
+                          usernameAvailable === true ? 'border-[var(--lux-border)]' :
+                          usernameAvailable === false ? 'border-[var(--lux-border)]' : ''
+                        }`}
+                        aria-describedby="displayName-help"
+                        autoFocus
+                      />
+                      {checkingUsername && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <svg className="animate-spin h-4 w-4 text-[var(--lux-text-muted)]" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                          </svg>
+                        </div>
+                      )}
+                      {!checkingUsername && usernameAvailable === true && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <svg className="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </div>
+                      )}
+                      {!checkingUsername && usernameAvailable === false && (
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <svg className="w-5 h-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between mt-1">
+                      <p id="displayName-help" className={`text-xs ${
+                        usernameAvailable === true ? 'text-green-600' :
+                        usernameAvailable === false ? 'text-red-600' : 'text-[var(--lux-text-muted)]'
+                      }`}>
+                        {usernameCheckMsg || `${displayName.length}/30 characters • Letters, numbers, spaces, hyphens, underscores`}
+                      </p>
+                      <p className="text-xs text-[var(--lux-text-muted)]">
+                        {usernameChangeInfo.remainingChanges} change{usernameChangeInfo.remainingChanges !== 1 ? 's' : ''} left today
+                      </p>
+                    </div>
+                    {profile.displayName && (
+                      <button
+                        onClick={() => {
+                          setIsEditingName(false)
+                          setDisplayName(profile.displayName || '')
+                          setUsernameAvailable(null)
+                          setUsernameCheckMsg('')
+                        }}
+                        className="mt-1 text-xs text-[var(--lux-text-muted)] hover:text-[var(--lux-text)] transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex items-center gap-3 px-4 py-3 bg-[var(--lux-surface)] border border-[var(--lux-border)] rounded-xl">
+                    <span className="font-bold text-[var(--lux-text)] text-lg">{profile.displayName}</span>
+                    <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span className="text-xs text-green-600 font-medium">Verified</span>
+                  </div>
+                )}
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-black mb-2" htmlFor="bio">
+                <label className="block text-sm font-bold text-[var(--lux-text)] mb-2" htmlFor="bio">
                   Bio
                 </label>
                 <textarea
@@ -923,7 +1066,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                   className="lab-input w-full px-4 py-3 resize-none"
                   aria-describedby="bio-help"
                 />
-                <p id="bio-help" className="mt-1 text-xs text-[#4A4A4A]">
+                <p id="bio-help" className="mt-1 text-xs text-[var(--lux-text-muted)]">
                   {bio.length}/500 characters
                 </p>
               </div>
@@ -933,7 +1076,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                   onClick={saveProfile}
                   variant="primary"
                   loading={saving}
-                  disabled={saving}
+                  disabled={saving || (isEditingName && displayName.trim().length > 0 && usernameAvailable === false)}
                   className="lab-button-primary px-6 py-2"
                 >
                   Save Identity
@@ -966,7 +1109,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
               ================================================ */}
           <div className="lab-surface p-6">
             <SectionHeader
-              title="Wallet Delegation"
+              title="NFT Wallet Delegation"
               icon={
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -1008,10 +1151,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                   description: 'Display your full wallet address'
                 }
               ].map((setting) => (
-                <div key={setting.key} className="flex items-center justify-between p-4 bg-[#F5F5F5] border-2 border-[#1C1C1C] rounded-xl">
+                <div key={setting.key} className="flex items-center justify-between p-4 bg-[var(--lux-surface)] border border-[var(--lux-border)] rounded-xl">
                   <div>
-                    <h4 className="font-bold text-black">{setting.label}</h4>
-                    <p className="text-sm text-[#4A4A4A]">{setting.description}</p>
+                    <h4 className="font-bold text-[var(--lux-text)]">{setting.label}</h4>
+                    <p className="text-sm text-[var(--lux-text-muted)]">{setting.description}</p>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
@@ -1021,7 +1164,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
                       className="sr-only peer"
                       aria-label={setting.label}
                     />
-                    <div className="w-12 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-[#00C2FF] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#1C1C1C] after:border-2 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00C2FF]"></div>
+                    <div className="w-12 h-6 bg-[var(--lux-surface)] peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-[#00C2FF] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-[var(--lux-border)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--lux-text)] after:border-2 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00C2FF]"></div>
                   </label>
                 </div>
               ))}
@@ -1070,7 +1213,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
               <AccessibleButton
                 onClick={() => setShowResetModal(true)}
                 variant="outline"
-                className="lab-button-outline px-4 py-3 justify-between text-[#FFB800] border-[#FFB800] hover:bg-[#FFB800] hover:text-black"
+                className="lab-button-outline px-4 py-3 justify-between text-[#FFB800] border-[#FFB800] hover:bg-[#FFB800] hover:text-[var(--lux-text)]"
                 ariaLabel="Reset your profile to default settings"
               >
                 <span>Reset Profile</span>
@@ -1085,18 +1228,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigateBack }) => {
       </ResponsiveContainer>
 
       {/* Modals */}
-      <AvatarPicker
-        isOpen={showAvatarPicker}
-        onClose={() => setShowAvatarPicker(false)}
-        onSelect={handleNFTAvatarSelect}
-        walletAddress={address || ''}
-        currentAvatarId={getCurrentAvatarId()}
-      />
-
-      <AvatarUploader
-        isOpen={showAvatarUploader}
-        onClose={() => setShowAvatarUploader(false)}
+      <AvatarEditorModal
+        isOpen={showAvatarEditor}
+        onClose={() => setShowAvatarEditor(false)}
+        onSelectNFT={handleNFTAvatarSelect}
         onUploadSuccess={handleCustomAvatarUpload}
+        walletAddress={wallet || ''}
+        currentAvatarId={getCurrentAvatarId()}
       />
 
       <ProfileResetModal

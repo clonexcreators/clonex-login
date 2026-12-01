@@ -279,7 +279,7 @@ export const DNAProfileHeader: React.FC<DNAProfileHeaderProps> = ({
             </motion.h2>
             {subtitle && (
               <motion.p
-                className="text-gray-600 mt-1"
+                className="text-[var(--lux-text-muted)] mt-1"
                 initial={{ x: -20, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ delay: 0.3, duration: 0.4 }}

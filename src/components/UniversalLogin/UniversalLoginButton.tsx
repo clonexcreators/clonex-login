@@ -3,10 +3,8 @@
 // Can be deployed to: Web apps, iOS (WebView), UE5 Phoenix Frontend
 
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
-import { useAccount } from 'wagmi';
-import { useCloneXAuth } from '../../hooks/useCloneXAuth';
-import { useAuthStore } from '../../stores/authStore';
-import { UniversalLoginModal } from './UniversalLoginModal';
+import { useGmAuth } from '../../hooks/useGmAuth';
+import LoginModal from '../../embed/LoginModal';
 import { DEFAULT_AVATAR_SIMPLE } from '../../constants/defaultAvatar';
 
 export interface UniversalLoginRoutes {
@@ -50,8 +48,7 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
   onNavigate
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { isConnected, isConnecting } = useAccount();
-  const { authStatus, user, nftData } = useAuthStore();
+  const { authStatus, user, nftData, isAuthenticated, isLoading } = useGmAuth();
 
   // Ref to track button position for dropdown positioning
   const buttonRef = useRef<HTMLDivElement>(null);
@@ -83,19 +80,16 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
   }, [updateAnchorPosition]);
 
   // Get avatar URL from user profile or default
-  const avatarUrl = useMemo(() => {
-    if (user?.avatar?.url) return user.avatar.url;
-    return DEFAULT_AVATAR_SIMPLE;
-  }, [user?.avatar?.url]);
+  // Compute directly from user object (not useMemo) to ensure reactivity
+  // when profile data loads asynchronously after initial auth
+  const avatarUrl = user?.avatar?.url || DEFAULT_AVATAR_SIMPLE;
 
   // Get display name: profile name > ENS > truncated address
-  const displayName = useMemo(() => {
-    if (user?.displayName) return user.displayName;
-    if (user?.walletAddress) {
-      return `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}`;
-    }
-    return 'Connect';
-  }, [user?.displayName, user?.walletAddress]);
+  // Compute directly from user object (not useMemo) to ensure reactivity
+  const displayName = user?.displayName
+    || (user?.walletAddress
+        ? `${user.walletAddress.slice(0, 6)}...${user.walletAddress.slice(-4)}`
+        : 'Connect');
 
   // Calculate NFT counts for badge - check both collections and nftCollections
   const nftCount = useMemo(() => {
@@ -131,9 +125,9 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
   // Render button based on auth state
   const renderButton = () => {
     // Loading states
-    if (authStatus === 'booting' || authStatus === 'authenticating' || authStatus === 'loading_nfts' || isConnecting) {
+    if (authStatus === 'booting' || authStatus === 'authenticating' || authStatus === 'loading_nfts' || isLoading) {
       const loadingLabels: Record<string, string> = {
-        booting: 'Loading...',
+        booting: 'DNA Decoding',
         authenticating: 'Signing...',
         loading_nfts: 'Verifying...'
       };
@@ -144,8 +138,8 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
           disabled
           className={`
             flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm
-            bg-gray-300 text-gray-600 cursor-not-allowed
-            border-2 border-gray-400
+            bg-[var(--lux-surface)] text-[var(--lux-text-muted)] cursor-not-allowed
+            border border-[var(--lux-border)]
             ${className}
           `}
         >
@@ -166,7 +160,7 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
             onClick={handleOpenModal}
             className={`
               relative w-10 h-10 rounded-full overflow-hidden
-              border-2 border-[#1C1C1C] hover:border-[var(--accent)]
+              border border-[var(--lux-border)] hover:border-[var(--accent)]
               transition-all hover:scale-105 shadow-md
               ${className}
             `}
@@ -178,7 +172,7 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
               className="w-full h-full object-cover"
             />
             {nftCount > 0 && (
-              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
+              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-[var(--lux-border)] flex items-center justify-center">
                 <span className="text-[8px] font-bold text-white">✓</span>
               </div>
             )}
@@ -192,7 +186,7 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
             onClick={handleOpenModal}
             className={`
               flex items-center gap-2 px-3 py-1.5 rounded-xl
-              bg-white border-2 border-[#1C1C1C]
+              bg-white border border-[var(--lux-border)]
               hover:border-[var(--accent)] hover:shadow-lg
               transition-all
               ${className}
@@ -202,7 +196,7 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
             <img
               src={avatarUrl}
               alt="Profile"
-              className="w-7 h-7 rounded-full object-cover border border-gray-200"
+              className="w-7 h-7 rounded-full object-cover border border-[var(--lux-border)]"
             />
             <span className="font-bold text-sm text-black truncate max-w-[100px]">
               {displayName}
@@ -217,7 +211,7 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
           onClick={handleOpenModal}
           className={`
             flex items-center gap-3 px-4 py-2 rounded-xl
-            bg-white border-2 border-[#1C1C1C]
+            bg-white border border-[var(--lux-border)]
             hover:border-[var(--accent)] hover:shadow-lg
             transition-all group
             ${className}
@@ -229,9 +223,9 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
             <img
               src={avatarUrl}
               alt="Profile"
-              className="w-9 h-9 rounded-full object-cover border-2 border-gray-200 group-hover:border-[var(--accent)] transition-colors"
+              className="w-9 h-9 rounded-full object-cover border-2 border-[var(--lux-border)] group-hover:border-[var(--accent)] transition-colors"
             />
-            <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-white" />
+            <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-[var(--lux-border)]" />
           </div>
 
           {/* Name & Address */}
@@ -240,14 +234,14 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
               {displayName}
             </span>
             {user.walletAddress && user.displayName && (
-              <span className="text-[10px] text-gray-500 font-mono leading-tight">
+              <span className="text-[10px] text-[var(--lux-text-muted)] font-mono leading-tight">
                 {user.walletAddress.slice(0, 6)}...{user.walletAddress.slice(-4)}
               </span>
             )}
           </div>
 
           {/* Dropdown indicator */}
-          <svg className="w-4 h-4 text-gray-400 group-hover:text-[var(--accent)] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-4 h-4 text-[var(--lux-text-muted)] group-hover:text-[var(--accent)] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
         </button>
@@ -255,16 +249,16 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
     }
 
     // Wallet connected but not signed in
-    if (authStatus === 'wallet_connected' || (isConnected && authStatus !== 'ready')) {
+    if (authStatus === 'wallet_connected') {
       return (
         <button
           onClick={handleOpenModal}
           className={`
             flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm
-            bg-gradient-to-r from-pink-500 to-purple-600 text-white
-            border-2 border-pink-600
-            hover:from-pink-600 hover:to-purple-700
-            shadow-lg hover:shadow-xl transition-all
+            bg-[var(--accent)] text-[var(--accent-contrast)]
+            border-2 border-[var(--accent)]
+            hover:brightness-110
+            shadow-lg hover:shadow-md transition-all
             ${className}
           `}
         >
@@ -282,10 +276,10 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
         onClick={handleOpenModal}
         className={`
           flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm
-          bg-gradient-to-r from-pink-500 to-purple-600 text-white
-          border-2 border-pink-600
-          hover:from-pink-600 hover:to-purple-700
-          shadow-lg hover:shadow-xl transition-all
+          bg-[var(--accent)] text-[var(--accent-contrast)]
+          border-2 border-[var(--accent)]
+          hover:brightness-110
+          shadow-lg hover:shadow-md transition-all
           ${className}
         `}
       >
@@ -300,12 +294,10 @@ export const UniversalLoginButton: React.FC<UniversalLoginButtonProps> = ({
   return (
     <div ref={buttonRef} className="relative">
       {renderButton()}
-      <UniversalLoginModal
+      <LoginModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        routes={routes}
-        onNavigate={handleNavigate}
-        anchorPosition={anchorPosition}
+        position="dropdown"
       />
     </div>
   );

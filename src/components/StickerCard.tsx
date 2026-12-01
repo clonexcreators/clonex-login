@@ -18,22 +18,22 @@ export const StickerCard: React.FC<StickerCardProps> = ({
   const getVariantClasses = () => {
     switch (variant) {
       case 'research-panel':
-        return 'bg-gradient-to-br from-purple-100 to-pink-100 border-purple-500 shadow-purple-500/25';
+        return 'bg-[var(--lux-accent-soft,rgba(93,163,255,0.08))] border-[var(--lux-border)] shadow-sm';
       case 'verification-card':
-        return 'bg-gradient-to-br from-teal-100 to-cyan-100 border-teal-500 shadow-teal-500/25';
+        return 'bg-[var(--lux-accent-soft,rgba(93,163,255,0.08))] border-[var(--lux-border)] shadow-sm';
       case 'error-card':
-        return 'bg-gradient-to-br from-red-100 to-pink-100 border-red-500 shadow-red-500/25';
+        return 'bg-[var(--lux-accent-soft,rgba(93,163,255,0.08))] border-[var(--lux-border)] shadow-sm';
       case 'success-card':
-        return 'bg-gradient-to-br from-green-100 to-teal-100 border-green-500 shadow-green-500/25';
+        return 'bg-[var(--lux-accent-soft,rgba(93,163,255,0.08))] border-[var(--lux-border)] shadow-sm';
       default:
-        return 'bg-white border-gray-800 shadow-gray-500/25';
+        return 'bg-[var(--lux-surface)] border-[var(--lux-border)] shadow-sm';
     }
   };
 
   const baseClasses = `
-    rounded-2xl border-4 p-6 shadow-lg
+    rounded-2xl border p-6 shadow-sm
     ${getVariantClasses()}
-    ${hover || onClick ? 'transform transition-all duration-200 hover:scale-[1.02] hover:shadow-xl cursor-pointer' : ''}
+    ${hover || onClick ? 'transform transition-all duration-200 hover:scale-[1.02] hover:shadow-md cursor-pointer' : ''}
     ${onClick ? 'active:scale-[0.98]' : ''}
     ${className}
   `;

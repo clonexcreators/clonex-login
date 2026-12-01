@@ -158,23 +158,23 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
       {/* Modal */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div 
-          className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden"
+          className="bg-white rounded-2xl shadow-lg max-w-lg w-full overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-200">
+          <div className="flex items-center justify-between p-6 border-b border-[var(--lux-border)]">
             <div>
               <h2 className="text-2xl font-bold text-gray-900">Upload Custom Avatar</h2>
-              <p className="text-sm text-gray-600 mt-1">
+              <p className="text-sm text-[var(--lux-text-muted)] mt-1">
                 Max 5MB • JPG, PNG, or WebP
               </p>
             </div>
             <button
               onClick={handleClose}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              className="p-2 hover:bg-[var(--lux-surface)] rounded-lg transition-colors"
               aria-label="Close"
             >
-              <svg className="w-6 h-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-6 h-6 text-[var(--lux-text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -184,7 +184,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
           <div className="p-6">
             {/* Error Message */}
             {error && (
-              <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4">
+              <div className="mb-4 bg-red-50 border border-[var(--lux-border)] rounded-lg p-4">
                 <div className="flex items-start gap-3">
                   <svg className="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
@@ -213,12 +213,12 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                 className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
                   dragActive
                     ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-300 hover:border-gray-400'
+                    : 'border-gray-300 hover:border-[var(--lux-border)]'
                 }`}
               >
                 <svg 
                   className={`w-16 h-16 mx-auto mb-4 transition-colors ${
-                    dragActive ? 'text-blue-500' : 'text-gray-400'
+                    dragActive ? 'text-blue-500' : 'text-[var(--lux-text-muted)]'
                   }`}
                   fill="none" 
                   viewBox="0 0 24 24" 
@@ -230,7 +230,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                 <p className="text-lg font-semibold text-gray-900 mb-2">
                   {dragActive ? 'Drop your image here' : 'Drag & drop your image'}
                 </p>
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm text-[var(--lux-text-muted)] mb-4">
                   or
                 </p>
                 <button
@@ -240,8 +240,8 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                   Browse Files
                 </button>
 
-                <div className="mt-6 pt-6 border-t border-gray-200">
-                  <p className="text-xs text-gray-500">
+                <div className="mt-6 pt-6 border-t border-[var(--lux-border)]">
+                  <p className="text-xs text-[var(--lux-text-muted)]">
                     Supported formats: JPG, PNG, WebP<br />
                     Maximum file size: 5MB
                   </p>
@@ -274,7 +274,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
                         <p className="text-sm font-medium text-gray-900 truncate">
                           {selectedFile.name}
                         </p>
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-[var(--lux-text-muted)] mt-1">
                           {(selectedFile.size / 1024 / 1024).toFixed(2)} MB • {selectedFile.type.split('/')[1].toUpperCase()}
                         </p>
                       </div>
@@ -289,11 +289,11 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
+          <div className="flex items-center justify-between p-6 border-t border-[var(--lux-border)] bg-gray-50">
             <button
               onClick={handleClose}
               disabled={uploading}
-              className="px-6 py-2 text-gray-700 hover:bg-gray-200 rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2 text-[var(--lux-text)] hover:bg-gray-200 rounded-lg transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
@@ -304,7 +304,7 @@ export const AvatarUploader: React.FC<AvatarUploaderProps> = ({
             >
               {uploading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[var(--lux-border)]"></div>
                   Uploading...
                 </>
               ) : (

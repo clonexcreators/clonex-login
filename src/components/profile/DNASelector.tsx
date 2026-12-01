@@ -26,8 +26,8 @@ export default function DNASelector({ userDNA }: DNASelectorProps) {
     return (
       <div className="p-6 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
         <div className="text-center">
-          <p className="text-gray-600 mb-2">No DNA themes available</p>
-          <p className="text-sm text-gray-500">
+          <p className="text-[var(--lux-text-muted)] mb-2">No DNA themes available</p>
+          <p className="text-sm text-[var(--lux-text-muted)]">
             Own CloneX NFTs to unlock DNA themes
           </p>
         </div>

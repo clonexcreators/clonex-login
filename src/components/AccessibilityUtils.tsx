@@ -117,8 +117,8 @@ export const AccessibleButton: React.FC<AccessibleButtonProps> = ({
   const variantClasses = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700',
     secondary: 'bg-gray-600 text-white hover:bg-gray-700',
-    outline: 'bg-transparent border-2 border-gray-300 text-gray-700 hover:bg-gray-50',
-    ghost: 'bg-transparent text-gray-700 hover:bg-gray-100'
+    outline: 'bg-transparent border-2 border-gray-300 text-[var(--lux-text)] hover:bg-gray-50',
+    ghost: 'bg-transparent text-[var(--lux-text)] hover:bg-[var(--lux-surface)]'
   }
 
   const sizeClasses = {
@@ -163,7 +163,7 @@ export const AccessibleButton: React.FC<AccessibleButtonProps> = ({
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
             />
           </svg>
-          <span>Loading...</span>
+          <span>DNA Decoding</span>
         </span>
       ) : (
         children
@@ -238,9 +238,9 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     <div className={className}>
       {label && (
         <div className="flex justify-between items-center mb-2">
-          <span className="text-sm font-medium text-gray-700">{label}</span>
+          <span className="text-sm font-medium text-[var(--lux-text)]">{label}</span>
           {showPercentage && (
-            <span className="text-sm text-gray-600">{Math.round(percentage)}%</span>
+            <span className="text-sm text-[var(--lux-text-muted)]">{Math.round(percentage)}%</span>
           )}
         </div>
       )}
@@ -277,15 +277,15 @@ interface KeyboardShortcutProps {
 export const KeyboardShortcut: React.FC<KeyboardShortcutProps> = ({ keys, description }) => {
   return (
     <div className="flex items-center justify-between py-2 px-3 hover:bg-gray-50 rounded">
-      <span className="text-sm text-gray-700">{description}</span>
+      <span className="text-sm text-[var(--lux-text)]">{description}</span>
       <div className="flex gap-1">
         {keys.map((key, index) => (
           <React.Fragment key={key}>
-            <kbd className="px-2 py-1 text-xs font-semibold text-gray-800 bg-gray-100 border border-gray-200 rounded">
+            <kbd className="px-2 py-1 text-xs font-semibold text-[var(--lux-text)] bg-[var(--lux-surface)] border border-[var(--lux-border)] rounded">
               {key}
             </kbd>
             {index < keys.length - 1 && (
-              <span className="text-gray-400 mx-1">+</span>
+              <span className="text-[var(--lux-text-muted)] mx-1">+</span>
             )}
           </React.Fragment>
         ))}

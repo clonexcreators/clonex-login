@@ -92,23 +92,23 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
       {/* Modal */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div 
-          className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden"
+          className="bg-white rounded-2xl shadow-lg max-w-4xl w-full max-h-[90vh] overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-200">
+          <div className="flex items-center justify-between p-6 border-b border-[var(--lux-border)]">
             <div>
               <h2 className="text-2xl font-bold text-gray-900">Choose NFT Avatar</h2>
-              <p className="text-sm text-gray-600 mt-1">
+              <p className="text-sm text-[var(--lux-text-muted)] mt-1">
                 Select from your CloneX or Animus collection
               </p>
             </div>
             <button
               onClick={handleClose}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              className="p-2 hover:bg-[var(--lux-surface)] rounded-lg transition-colors"
               aria-label="Close"
             >
-              <svg className="w-6 h-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-6 h-6 text-[var(--lux-text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -120,13 +120,13 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
             {loading && (
               <div className="flex flex-col items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-                <p className="text-gray-600">Loading your NFTs...</p>
+                <p className="text-[var(--lux-text-muted)]">Loading your NFTs...</p>
               </div>
             )}
 
             {/* Error State */}
             {error && !loading && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+              <div className="bg-red-50 border border-[var(--lux-border)] rounded-lg p-6 text-center">
                 <svg className="w-12 h-12 text-red-500 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -143,11 +143,11 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
             {/* Empty State */}
             {!loading && !error && avatars.length === 0 && (
               <div className="text-center py-12">
-                <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-16 h-16 text-[var(--lux-text-muted)] mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">No NFTs Available</h3>
-                <p className="text-gray-600">
+                <p className="text-[var(--lux-text-muted)]">
                   You need at least one CloneX or Animus NFT to use as an avatar
                 </p>
               </div>
@@ -157,7 +157,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
             {!loading && !error && avatars.length > 0 && (
               <div>
                 <div className="mb-4 flex items-center justify-between">
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-[var(--lux-text-muted)]">
                     {avatars.length} NFT{avatars.length !== 1 ? 's' : ''} available
                   </p>
                   {selectedId && (
@@ -242,7 +242,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
                         <h4 className="font-semibold text-gray-900">
                           {previewNFT.displayName || previewNFT.name || `#${previewNFT.tokenId}`}
                         </h4>
-                        <p className="text-sm text-gray-600 capitalize">
+                        <p className="text-sm text-[var(--lux-text-muted)] capitalize">
                           {previewNFT.collection} • {previewNFT.ownershipType}
                         </p>
                       </div>
@@ -257,10 +257,10 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
+          <div className="flex items-center justify-between p-6 border-t border-[var(--lux-border)] bg-gray-50">
             <button
               onClick={handleClose}
-              className="px-6 py-2 text-gray-700 hover:bg-gray-200 rounded-lg transition-colors font-medium"
+              className="px-6 py-2 text-[var(--lux-text)] hover:bg-gray-200 rounded-lg transition-colors font-medium"
             >
               Cancel
             </button>

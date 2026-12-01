@@ -1,0 +1,466 @@
+/* ============================================================
+   CloneX Universal Login — Embed Styles
+   Source of truth: gm-login (do NOT edit in consumer apps)
+   Covers: SignInButton (.lux-signin*) + LoginModal (.ulm-*)
+   ============================================================ */
+
+/* ─── Sign-In Pill Button ─── */
+
+.lux-signin {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
+  border: 1px solid var(--lux-border, rgba(0,0,0,0.08));
+  background: var(--lux-surface, #fff);
+  color: var(--lux-text, #1a1a1a);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  text-decoration: none;
+}
+.lux-signin:hover {
+  border-color: color-mix(in srgb, var(--accent, #999) 30%, var(--lux-border, rgba(0,0,0,0.08)));
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #999) 8%, transparent);
+}
+
+.lux-signin--pill { /* inherits base via class stacking */ }
+.lux-signin__icon { width: 1.125rem; height: 1.125rem; flex-shrink: 0; opacity: 0.7; }
+.lux-signin__label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.lux-signin__avatar { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.lux-signin__name { font-size: 0.75rem; font-weight: 600; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ─── Universal Login Modal ─── */
+
+.ulm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: ulmFadeIn 0.2s ease-out;
+}
+
+@keyframes ulmFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ulmSlideUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ulm-modal {
+  width: 100%;
+  max-width: 380px;
+  margin: 1rem;
+  border-radius: 16px;
+  background: var(--lux-surface, #fff);
+  border: 1px solid var(--lux-border, rgba(0,0,0,0.08));
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255,255,255,0.05) inset;
+  overflow: hidden;
+  animation: ulmSlideUp 0.25s ease-out;
+}
+
+.ulm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.ulm-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lux-text, #1a1a1a);
+}
+
+.ulm-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 8px;
+  color: var(--lux-text-muted, #999);
+  transition: background 0.15s, color 0.15s;
+}
+.ulm-close:hover {
+  background: var(--lux-accent-soft, rgba(0,0,0,0.05));
+  color: var(--lux-text, #1a1a1a);
+}
+
+.ulm-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.ulm-body--connected {
+  gap: 0.5rem;
+}
+
+/* ── Brand icon ── */
+.ulm-brand-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lux-accent-soft, rgba(93,163,255,0.08));
+  color: var(--lux-accent, #5da3ff);
+  margin-bottom: 0.25rem;
+}
+
+.ulm-subtitle {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--lux-text-muted, #888);
+  max-width: 260px;
+}
+
+.ulm-hint {
+  font-size: 0.6875rem;
+  color: var(--lux-text-muted, #aaa);
+}
+.ulm-hint-address {
+  opacity: 0.7;
+}
+
+/* ── Buttons ── */
+.ulm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  border: none;
+}
+.ulm-btn:active { transform: scale(0.98); }
+
+.ulm-btn--primary {
+  background: var(--lux-text, #1a1a1a);
+  color: var(--lux-surface, #fff);
+}
+.ulm-btn--primary:hover {
+  background: var(--lux-text-muted, #333);
+}
+
+.ulm-btn--secondary {
+  background: transparent;
+  color: var(--lux-text-muted, #888);
+  border: 1px solid var(--lux-border, rgba(0,0,0,0.1));
+}
+.ulm-btn--secondary:hover {
+  background: var(--lux-accent-soft, rgba(0,0,0,0.03));
+}
+
+/* ── Spinner ── */
+.ulm-spinner-wrap {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ulm-spinner {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--lux-border, rgba(0,0,0,0.08));
+  border-top-color: var(--lux-accent, #5da3ff);
+  border-radius: 50%;
+  animation: ulmSpin 0.75s linear infinite;
+}
+
+@keyframes ulmSpin {
+  to { transform: rotate(360deg); }
+}
+
+.ulm-status-text {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--lux-text, #1a1a1a);
+}
+
+/* ── Avatar (connected state) ── */
+.ulm-avatar-wrap {
+  margin-bottom: 0.25rem;
+}
+
+.ulm-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--lux-border, rgba(0,0,0,0.08));
+}
+
+.ulm-avatar--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lux-accent-soft, rgba(93,163,255,0.08));
+  color: var(--lux-accent, #5da3ff);
+}
+
+.ulm-connected-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--lux-text, #1a1a1a);
+}
+
+.ulm-connected-wallet {
+  font-size: 0.6875rem;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: var(--lux-text-muted, #aaa);
+  letter-spacing: 0.02em;
+}
+
+/* ── Session verified timestamp ── */
+.ulm-session-ts {
+  font-size: 0.5625rem;
+  color: var(--lux-text-muted, #bbb);
+  margin-top: -0.125rem;
+}
+
+/* ── NFT Holdings — Compact text summary ── */
+.ulm-holdings-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  margin-top: 0.125rem;
+}
+
+.ulm-holdings-compact__total {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #10b981;
+  margin: 0;
+}
+
+.ulm-holdings-compact__line {
+  font-size: 0.6875rem;
+  color: var(--lux-text-muted, #999);
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+/* ── Role Badges ── */
+.ulm-role-badges {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: center;
+}
+
+.ulm-role-badge {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+/* ── Menu (connected state) ── */
+.ulm-menu {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--lux-border, rgba(0,0,0,0.06));
+  padding-top: 0.5rem;
+}
+
+.ulm-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--lux-text, #1a1a1a);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: background 0.15s;
+}
+.ulm-menu-item:hover {
+  background: var(--lux-accent-soft, rgba(0,0,0,0.03));
+}
+
+.ulm-menu-item--disconnect {
+  color: var(--lux-error, #ef4444);
+  margin-top: 0.25rem;
+}
+.ulm-menu-item--disconnect:hover {
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.ulm-menu-item svg {
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+/* ── Error state ── */
+.ulm-error-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(239, 68, 68, 0.08);
+  color: #ef4444;
+}
+
+.ulm-error-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--lux-text, #1a1a1a);
+  margin: 0 0 0.25rem;
+}
+
+.ulm-error-text {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--lux-text-muted, #888);
+  max-width: 280px;
+  margin: 0;
+}
+
+.ulm-install-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--lux-accent, #5da3ff);
+  text-decoration: none;
+  margin-top: 0.5rem;
+  transition: opacity 0.15s;
+}
+
+.ulm-install-link:hover {
+  opacity: 0.75;
+  text-decoration: underline;
+}
+
+.ulm-cancel-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--lux-text-muted, #888);
+  margin-top: 0.75rem;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.15s;
+}
+
+.ulm-cancel-link:hover {
+  color: var(--lux-text, #1a1a1a);
+}
+
+.ulm-error-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+/* ── Admin menu entry ── */
+.ulm-menu-divider {
+  height: 1px;
+  background: var(--lux-border, rgba(0,0,0,0.06));
+  margin: 0.25rem 0;
+}
+
+.ulm-menu-item--admin {
+  color: var(--lux-accent, #5da3ff);
+  font-weight: 600;
+}
+.ulm-menu-item--admin:hover {
+  background: rgba(93, 163, 255, 0.06);
+}
+.ulm-menu-item--admin svg {
+  opacity: 0.8;
+}
+
+.ulm-no-access-hint {
+  font-size: 0.75rem;
+  color: var(--lux-text-muted, #999);
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* ── Dropdown mode (anchored below navbar pill, no page-dimming overlay) ── */
+.ulm-overlay--dropdown {
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.ulm-modal--dropdown {
+  margin: 3.75rem 1rem 0 0;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+  animation: ulmDropDown 0.2s ease-out;
+}
+
+@keyframes ulmDropDown {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (min-width: 481px) {
+  .ulm-modal--dropdown {
+    max-width: 340px;
+    margin-right: 1.5rem;
+  }
+}
+
+/* ── Mobile adjustments ── */
+@media (max-width: 480px) {
+  .ulm-modal {
+    max-width: calc(100vw - 2rem);
+    margin: 0.5rem;
+    border-radius: 14px;
+  }
+  .ulm-modal--dropdown {
+    margin: 3.75rem 0.5rem 0;
+    max-width: calc(100vw - 1rem);
+  }
+}
