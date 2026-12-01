@@ -235,32 +235,20 @@ export default DesktopAuth;
 /* ─────────────────────────────────────────────────────────── */
 
 const Shell: React.FC<React.PropsWithChildren> = ({ children }) => (
-  <div
-    className="min-h-screen flex items-center justify-center p-4"
-    style={{ background: 'var(--lux-bg, #F9F8F5)' }}
-  >
-    <div
-      className="max-w-lg w-full bg-white/90 backdrop-blur-md rounded-2xl border shadow-lg p-8"
-      style={{ borderColor: 'var(--lux-border, rgba(0,0,0,0.06))' }}
-    >
-      {children}
-    </div>
+  // CloneOS hand-off runs on the EmberOS ink palette (theme/gm-stage.css .gm-desktop).
+  <div className="gm-desktop min-h-screen flex items-center justify-center p-4">
+    <div className="gm-desktop__card max-w-lg w-full p-8">{children}</div>
   </div>
 );
 
 const Header: React.FC<{ subtitle: string }> = ({ subtitle }) => (
   <header className="mb-6 flex items-center gap-3">
-    <DNAIcon width={28} height={28} style={{ color: 'var(--accent, #5DA3FF)' }} />
+    <span className="gm-desktop__mark" aria-hidden="true">
+      <DNAIcon width={22} height={22} />
+    </span>
     <div>
-      <div
-        className="text-[10px] font-semibold uppercase"
-        style={{ letterSpacing: '0.2em', color: 'var(--accent, #5DA3FF)' }}
-      >
-        CloneOS
-      </div>
-      <h1 className="text-xl font-light tracking-tight" style={{ color: 'var(--lux-text, #1A1A1A)' }}>
-        {subtitle}
-      </h1>
+      <div className="gma-caption">CloneOS · Desktop sign-in</div>
+      <h1 className="gm-desktop__title">{subtitle}</h1>
     </div>
   </header>
 );
@@ -274,13 +262,7 @@ const ConsentSummary: React.FC<{
   wallet: string | null | undefined;
   profile: { displayName?: string | null; avatar?: string | null } | null | undefined;
 }> = ({ redirect, wallet, profile }) => (
-  <div
-    className="rounded-xl p-4 mb-5 border"
-    style={{
-      background: 'rgba(93,163,255,0.05)',
-      borderColor: 'rgba(93,163,255,0.15)',
-    }}
-  >
+  <div className="gm-desktop__consent mb-5">
     <Row label="App" value="CloneOS desktop" />
     <Row label="Redirect" value={redirect} mono />
     <Row label="Scope" value="Read profile, list characters, edit profiles you own" />
@@ -294,44 +276,24 @@ const ConsentSummary: React.FC<{
 );
 
 const Row: React.FC<{ label: string; value: string; mono?: boolean }> = ({ label, value, mono }) => (
-  <div className="flex items-baseline justify-between gap-3 py-1 text-xs">
-    <span
-      className="uppercase font-semibold shrink-0"
-      style={{ letterSpacing: '0.15em', color: 'var(--lux-text-muted, #6B6B6B)' }}
-    >
-      {label}
-    </span>
-    <span
-      className={`text-right truncate ${mono ? 'font-mono' : ''}`}
-      style={{ color: 'var(--lux-text, #1A1A1A)' }}
-      title={value}
-    >
+  <div className="gm-desktop__row">
+    <span className="gma-caption shrink-0">{label}</span>
+    <span className={`gm-desktop__value ${mono ? 'gm-desktop__value--mono' : ''}`} title={value}>
       {value}
     </span>
   </div>
 );
 
 const PrimaryButton: React.FC<React.PropsWithChildren<{ onClick: () => void }>> = ({ children, onClick }) => (
-  <button
-    onClick={onClick}
-    className="w-full px-6 py-3 rounded-lg font-semibold uppercase text-sm tracking-wider transition-all hover:brightness-110"
-    style={{
-      background: 'var(--accent, #5DA3FF)',
-      color: 'var(--accent-contrast, #FFFFFF)',
-      letterSpacing: '0.1em',
-    }}
-  >
+  <button onClick={onClick} className="gma-btn gma-btn--primary w-full" style={{ minHeight: 44 }}>
     {children}
   </button>
 );
 
 const Status: React.FC<React.PropsWithChildren<{ text: string }>> = ({ text, children }) => (
   <div className="my-4">
-    <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--lux-text, #1A1A1A)' }}>
-      <span
-        className="inline-block w-2 h-2 rounded-full animate-pulse"
-        style={{ background: 'var(--accent, #5DA3FF)' }}
-      />
+    <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--gma-text)' }}>
+      <span className="gm-desktop__pulse" />
       {text}
     </div>
     {children}
@@ -339,14 +301,5 @@ const Status: React.FC<React.PropsWithChildren<{ text: string }>> = ({ text, chi
 );
 
 const ErrorBox: React.FC<React.PropsWithChildren> = ({ children }) => (
-  <div
-    className="mt-3 p-3 rounded-lg text-xs font-mono break-words"
-    style={{
-      background: 'rgba(239,68,68,0.05)',
-      borderLeft: '3px solid #DC2626',
-      color: '#B91C1C',
-    }}
-  >
-    {children}
-  </div>
+  <div className="gm-desktop__error">{children}</div>
 );

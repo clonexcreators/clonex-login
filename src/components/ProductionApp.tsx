@@ -3,13 +3,16 @@
 // Auth is provided by EmbedAuthProvider from universal-login-pkg v3.0.0
 
 import React, { lazy, Suspense, useEffect, Component, ErrorInfo, ReactNode } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, NavLink } from 'react-router-dom';
 import { EmbedAuthProvider } from '../embed/AuthProvider';
 import '../embed/embed.css';
 import { useGmAuth } from '../hooks/useGmAuth';
 import { useDNAThemes } from '../hooks/useDNAThemes';
 import { LuxuryNavbar } from './nav';
-import { DNAIcon } from '../embed/assets/dnaIcon';
+import { OPEN_LOGIN_MODAL_EVENT } from '../embed/types';
+import { captureOAuthReturn, peekOAuthReturn, takeOAuthReturn } from '../utils/oauthReturn';
+
+const SITE_BASE = import.meta.env.VITE_PUBLIC_SITE_BASE || 'https://www.clonex.wtf';
 
 // Error Boundary Component
 interface ErrorBoundaryProps {
@@ -145,6 +148,22 @@ const AppContent: React.FC = () => {
   // Determine if we should show authenticated content
   const showAuthenticatedContent = authStatus === 'ready' || authStatus === 'loading_nfts';
 
+  // Signed-in area runs on the ink stage (theme/gm-stage.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (showAuthenticatedContent) root.setAttribute('data-gm-stage', 'ink');
+    else root.removeAttribute('data-gm-stage');
+  }, [showAuthenticatedContent]);
+
+  // OAuth app sign-in: api.clonex.wtf/oauth/authorize sends signed-out users to
+  // /login?oauth_redirect=…; once the session exists, hand them back to it.
+  const oauthPending = Boolean(peekOAuthReturn());
+  useEffect(() => {
+    if (!showAuthenticatedContent) return;
+    const target = takeOAuthReturn();
+    if (target) window.location.assign(target);
+  }, [showAuthenticatedContent]);
+
   return (
     <div className="min-h-screen">
       {/* Luxury Navbar — shared source-of-truth */}
@@ -156,47 +175,109 @@ const AppContent: React.FC = () => {
       />
 
       {!showAuthenticatedContent ? (
-        // Unauthenticated welcome screen — luxury minimal
-        <div className="flex items-center justify-center p-4 mt-16">
-          <div className="max-w-md w-full text-center">
-            <DNAIcon
-              width={64}
-              height={64}
-              className="mx-auto mb-6"
-              style={{ color: 'var(--lux-text)', opacity: 0.3 }}
-            />
-            <h2 className="text-3xl font-light tracking-tight mb-3" style={{ color: 'var(--lux-text)' }}>
-              Welcome to CloneX
-            </h2>
-            <p className="text-sm mb-8" style={{ color: 'var(--lux-text-muted)' }}>
-              Connect your wallet and sign in to access your DNA profile.
-            </p>
-          </div>
-        </div>
+        <GuestLanding oauthPending={oauthPending} />
       ) : (
-        // Authenticated content with full UI
-        <main className="py-8">
-          <Suspense fallback={<LoadingScreen />}>
-            {currentView === 'home' && (
-              <div className="max-w-7xl mx-auto px-4">
-                <ProductionNFTDashboard />
-              </div>
-            )}
+        <div className="gm-stage">
+          <AccountBar />
+          <main className={currentView === 'profile' ? 'py-8' : undefined}>
+            <Suspense fallback={<LoadingScreen />}>
+              {currentView === 'home' && <ProductionNFTDashboard />}
 
-            {currentView === 'profile' && (
-              <ProfilePageEnhanced />
-            )}
+              {currentView === 'profile' && (
+                <ProfilePageEnhanced />
+              )}
 
-            {currentView === 'collections' && (
-              <div className="max-w-7xl mx-auto px-4">
-                <MyCollectionPage />
-              </div>
-            )}
-          </Suspense>
-        </main>
+              {currentView === 'collections' && (
+                <div className="max-w-7xl mx-auto px-4">
+                  <MyCollectionPage />
+                </div>
+              )}
+            </Suspense>
+          </main>
+        </div>
       )}
     </div>
   );
+};
+
+// Account bar — identity and collection are always one tap away.
+const AccountBar: React.FC = () => (
+  <nav className="gm-accountbar" aria-label="Account">
+    <div className="gm-accountbar__inner">
+      <NavLink to="/" end className="gm-accountbar__tab">Home</NavLink>
+      <NavLink to="/collections" className="gm-accountbar__tab">Collection</NavLink>
+      <NavLink to="/profile" className="gm-accountbar__tab">Profile</NavLink>
+      <span className="gm-accountbar__spacer" />
+      <span className="gm-accountbar__status">Session active</span>
+    </div>
+  </nav>
+);
+
+// Guest landing — what GM is, one sign-in action, and the places that work
+// without a wallet. Light editorial look shared with www.clonex.wtf.
+const GuestLanding: React.FC<{ oauthPending: boolean }> = ({ oauthPending }) => {
+  const openSignIn = () => window.dispatchEvent(new CustomEvent(OPEN_LOGIN_MODAL_EVENT));
+
+  // Arriving from an app sign-in: open the sign-in straight away.
+  useEffect(() => {
+    if (!oauthPending) return;
+    const t = window.setTimeout(openSignIn, 150);
+    return () => window.clearTimeout(t);
+  }, [oauthPending]);
+
+  return (
+    <main className="gm-guest">
+      <div>
+        <span className="gm-guest__kicker">GM · Universal account</span>
+        <h1 className="gm-guest__title">
+          {oauthPending ? 'Sign in to continue' : 'One sign-in for every CloneX app'}
+        </h1>
+        <p className="gm-guest__lede">
+          {oauthPending
+            ? 'An app asked you to sign in with your CloneX account. Connect your wallet and sign the message, and you will go straight back.'
+            : 'Connect a wallet or a delegated vault to see your CloneX and Animus, set your name and PFP, and use the same account wherever an app offers Sign in with CloneX.'}
+        </p>
+        <div className="gm-guest__actions">
+          <button type="button" className="gm-guest__cta" onClick={openSignIn}>
+            Sign in
+          </button>
+          {!oauthPending && (
+            <a className="gm-guest__cta gm-guest__cta--ghost" href="https://v2.clonex.wtf">
+              Try Runtime, no wallet
+            </a>
+          )}
+        </div>
+        {!oauthPending && (
+          <>
+            <ul className="gm-guest__list">
+              <li><span>Identity</span>Your name, PFP and linked socials, shared across clonex.wtf.</li>
+              <li><span>Collection</span>Every CloneX and Animus you own or hold through delegate.xyz.</li>
+              <li><span>Apps</span>The CloneOS desktop app and other Sign in with CloneX apps use this account.</li>
+            </ul>
+            <p className="gm-guest__browse">
+              Just looking? Browse the collection on <a href={`${SITE_BASE}/`}>clonex.wtf</a> or
+              look up any clone in <a href="https://gro.clonex.wtf">GRO</a>.
+            </p>
+          </>
+        )}
+      </div>
+      <figure className="gm-guest__art">
+        <img
+          src={`${SITE_BASE}/images/creators/hourai-CloneX15161-3d.png`}
+          alt="CloneX #15161, a 3D render by @1025Hourai"
+          loading="eager"
+        />
+        <figcaption>CloneX #15161 · Render · @1025Hourai</figcaption>
+      </figure>
+    </main>
+  );
+};
+
+// /login — saves a safe oauth_redirect, then shows the normal app at /.
+const LoginEntry: React.FC = () => {
+  const location = useLocation();
+  captureOAuthReturn(new URLSearchParams(location.search).get('oauth_redirect'));
+  return <Navigate to="/" replace />;
 };
 
 // Main Production App Export
@@ -214,6 +295,8 @@ export const ProductionApp: React.FC = () => {
             <Route path="/" element={<AppContent />} />
             <Route path="/profile" element={<AppContent />} />
             <Route path="/collections" element={<AppContent />} />
+            {/* OAuth app sign-in entry: keeps ?oauth_redirect through sign-in */}
+            <Route path="/login" element={<LoginEntry />} />
             <Route
               path="/desktop-auth"
               element={
