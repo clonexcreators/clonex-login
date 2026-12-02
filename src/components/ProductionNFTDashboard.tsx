@@ -1,374 +1,256 @@
 /**
- * Dashboard — Summary of Profile + Collection
- * Shows a profile card, collection counts, and quick links.
- * Uses Lux design tokens throughout.
+ * Account home — gm.clonex.wtf
+ * The signed-in landing: identity, holdings, a strip of the holder's clones
+ * and the ecosystem apps they can open next. Runs on the ink stage
+ * (theme/gm-stage.css) using the shared --gma-* account tokens.
+ * Data comes from useGmAuth only; no new API calls.
  */
 
 import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useGmAuth } from '../hooks/useGmAuth';
 import { DNAIcon } from '../embed/assets/dnaIcon';
-import { Link } from 'react-router-dom';
+import { runtimeUrl, opensInRuntime } from '../utils/runtime';
+
+const COLLECTION_LABELS: Record<string, string> = {
+  clonex: 'CloneX',
+  animus: 'Animus',
+  animus_eggs: 'Animus Eggs',
+  clonex_vials: 'CloneX Vials',
+};
+
+// Public ecosystem entry points. Same list and copy as the website's
+// lib/ecosystem/destinations.ts (checked reachable 2026-12-01).
+const ECOSYSTEM_APPS = [
+  {
+    kicker: 'Storymode V2',
+    name: 'Runtime',
+    href: 'https://v2.clonex.wtf',
+    description: 'Assemble your clone in 3D. Dress it in the Locker, light it in the Studio, record a take in Creator Studio.',
+    cta: 'Enter Runtime',
+  },
+  {
+    kicker: 'General Register Office',
+    name: 'GRO',
+    href: 'https://gro.clonex.wtf',
+    description: 'Look up any CloneX, Animus or wearable in the registry, with traits and artwork.',
+    cta: 'Open the registry',
+  },
+  {
+    kicker: 'Legacy files',
+    name: 'Storymode V1',
+    href: 'https://storymode.clonex.wtf',
+    description: 'The original Storymode. Download your V1 character files.',
+    cta: 'Download V1 files',
+  },
+  {
+    kicker: 'Desktop · in development',
+    name: 'CloneOS',
+    href: 'https://github.com/clonexcreators/CloneOS-Desktop',
+    description: 'A voice-first desktop experience for CloneX avatars on Windows and macOS.',
+    cta: 'View on GitHub',
+  },
+];
+
+const truncate = (addr: string) => `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 
 export const ProductionNFTDashboard: React.FC = () => {
-  const {
-    user: authUser,
-    nftData,
-    collections,
-    isLoading,
-    refreshSession,
-  } = useGmAuth();
+  const { user: authUser, nftData, collections, isLoading, refreshSession } = useGmAuth();
 
-  // Compute derived data
-  const dashData = useMemo(() => {
+  const dash = useMemo(() => {
     if (!authUser) return null;
-
     const colls = nftData?.collections || collections || {};
     const breakdown = nftData?.breakdown;
     const totalNFTs = Object.values(colls).reduce((s, n) => s + n, 0);
-    const hasAccess = (colls.clonex || 0) + (colls.animus || 0) > 0;
-    const activeCollections = Object.entries(colls).filter(([, count]) => count > 0);
-    const totalOwned = breakdown ? Object.values(breakdown.owned).reduce((s, n) => s + n, 0) : totalNFTs;
-    const totalDelegated = breakdown ? Object.values(breakdown.delegated).reduce((s, n) => s + n, 0) : 0;
     const nfts = nftData?.nfts || [];
-
+    // Always show CloneX + Animus; other collections only when held.
+    const slugs = ['clonex', 'animus', 'animus_eggs', 'clonex_vials'].filter(
+      (slug) => slug === 'clonex' || slug === 'animus' || (colls[slug] || 0) > 0,
+    );
     return {
       wallet: authUser.walletAddress,
-      displayName: authUser.displayName || `${authUser.walletAddress.slice(0, 6)}...${authUser.walletAddress.slice(-4)}`,
+      displayName: authUser.displayName || truncate(authUser.walletAddress),
+      hasName: Boolean(authUser.displayName),
       avatarUrl: authUser.avatar?.url || null,
-      hasAccess,
       totalNFTs,
-      totalOwned,
-      totalDelegated,
-      activeCollections,
       colls,
       breakdown,
       nfts,
+      slugs,
+      // Runtime opens CloneX only: lead with the first CloneX the wallet holds
+      runtimeClone: nfts.find((n) => opensInRuntime(n)) || null,
     };
   }, [authUser, nftData, collections]);
 
-  if (!dashData) return null;
-
-  const COLLECTION_LABELS: Record<string, string> = {
-    clonex: 'CloneX',
-    animus: 'Animus',
-    animus_eggs: 'Animus Eggs',
-    clonex_vials: 'CloneX Vials',
-  };
+  if (!dash) return null;
 
   return (
-    <div className="py-12 space-y-12">
-
-      {/* ── Welcome Header ── */}
-      <div className="text-center max-w-2xl mx-auto">
-        <DNAIcon
-          width={48}
-          height={48}
-          className="mx-auto mb-6"
-          style={{ color: 'var(--accent, var(--lux-text))', opacity: 0.3 }}
-        />
-        <h2
-          className="text-4xl md:text-5xl font-light tracking-tight mb-3"
-          style={{ color: 'var(--lux-text)' }}
-        >
-          CloneX Connect
-        </h2>
-        <p className="text-sm" style={{ color: 'var(--lux-text-muted)' }}>
-          YOUR VERIFIED NFT HOLDINGS
-        </p>
-      </div>
-
-      {/* ── Profile Summary Card ── */}
-      <div className="max-w-2xl mx-auto">
-        <div
-          className="rounded-2xl p-6 md:p-8"
-          style={{
-            background: 'var(--lux-surface)',
-            border: '1px solid var(--lux-border)',
-          }}
-        >
-          <div className="flex items-center gap-5">
-            {/* Avatar */}
-            <div
-              className="w-16 h-16 rounded-full overflow-hidden shrink-0 flex items-center justify-center"
-              style={{ border: '2px solid var(--lux-border)', background: 'var(--lux-surface)' }}
-            >
-              {dashData.avatarUrl ? (
-                <img
-                  src={dashData.avatarUrl}
-                  alt=""
-                  className="w-full h-full object-cover"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
-              ) : (
-                <DNAIcon width={28} height={28} style={{ color: 'var(--accent, #888)', opacity: 0.5 }} />
-              )}
-            </div>
-
-            {/* Info */}
-            <div className="min-w-0 flex-1">
-              <h3
-                className="text-lg font-semibold truncate"
-                style={{ color: 'var(--lux-text)' }}
-              >
-                {dashData.displayName}
-              </h3>
-              <p
-                className="text-xs font-mono truncate"
-                style={{ color: 'var(--lux-text-muted)', opacity: 0.7 }}
-              >
-                {dashData.wallet}
-              </p>
-            </div>
-
-            {/* Edit profile link */}
-            <Link
-              to="/profile"
-              className="shrink-0 px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all hover:brightness-110"
-              style={{
-                color: 'var(--accent-contrast, #fff)',
-                background: 'var(--accent, #5DA3FF)',
-              }}
-            >
-              Edit Profile
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Collection Counts Grid ── */}
-      <div className="max-w-3xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h3
-            className="text-sm font-semibold uppercase tracking-widest"
-            style={{ color: 'var(--lux-text-muted)' }}
-          >
-            Holdings Overview
-          </h3>
-          <span
-            className="text-xs"
-            style={{ color: 'var(--lux-text-muted)', opacity: 0.6 }}
-          >
-            {dashData.totalNFTs} total
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {/* CloneX — always show */}
-          <CollectionCard
-            label="CloneX"
-            count={dashData.colls.clonex || 0}
-            owned={dashData.breakdown?.owned?.clonex}
-            delegated={dashData.breakdown?.delegated?.clonex}
-          />
-          {/* Animus — always show */}
-          <CollectionCard
-            label="Animus"
-            count={dashData.colls.animus || 0}
-            owned={dashData.breakdown?.owned?.animus}
-            delegated={dashData.breakdown?.delegated?.animus}
-          />
-          {/* Animus Eggs — only if > 0 */}
-          {(dashData.colls.animus_eggs || 0) > 0 && (
-            <CollectionCard
-              label="Animus Eggs"
-              count={dashData.colls.animus_eggs}
-              owned={dashData.breakdown?.owned?.animus_eggs}
-              delegated={dashData.breakdown?.delegated?.animus_eggs}
+    <div className="gm-home">
+      {/* ── Identity ── */}
+      <section className="gma-panel gm-identity" aria-label="Your identity">
+        <div className="gm-identity__avatar">
+          {dash.avatarUrl ? (
+            <img
+              src={dash.avatarUrl}
+              alt=""
+              className="w-full h-full object-cover"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
             />
-          )}
-          {/* CloneX Vials — only if > 0 */}
-          {(dashData.colls.clonex_vials || 0) > 0 && (
-            <CollectionCard
-              label="CloneX Vials"
-              count={dashData.colls.clonex_vials}
-              owned={dashData.breakdown?.owned?.clonex_vials}
-              delegated={dashData.breakdown?.delegated?.clonex_vials}
-            />
+          ) : (
+            <DNAIcon width={32} height={32} />
           )}
         </div>
-      </div>
-
-      {/* ── NFT Preview (first 6) ── */}
-      {dashData.nfts.length > 0 && (
-        <div className="max-w-5xl mx-auto">
-          <div style={{ height: '1px', background: 'var(--lux-border)', marginBottom: '2rem' }} />
-
-          <div className="flex items-center justify-between mb-6">
-            <h3
-              className="text-sm font-semibold uppercase tracking-widest"
-              style={{ color: 'var(--lux-text-muted)' }}
-            >
-              Recent NFTs
-              <span className="ml-2 text-xs font-normal opacity-60">{dashData.nfts.length}</span>
-            </h3>
-            <Link
-              to="/collections"
-              className="text-xs font-semibold uppercase tracking-wider transition-colors hover:opacity-80"
-              style={{ color: 'var(--accent, #5DA3FF)' }}
-            >
-              View All →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-            {dashData.nfts.slice(0, 6).map((nft) => (
-              <div key={`${nft.contract}-${nft.tokenId}`} className="group">
-                <div
-                  className="aspect-square rounded-xl overflow-hidden mb-2 transition-all duration-200 group-hover:shadow-md"
-                  style={{ border: '1px solid var(--lux-border)', background: 'var(--lux-surface)' }}
-                >
-                  {nft.image ? (
-                    <img
-                      src={nft.image}
-                      alt={nft.name || `#${nft.tokenId}`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <DNAIcon width={24} height={24} style={{ color: 'var(--lux-text-muted)', opacity: 0.15 }} />
-                    </div>
-                  )}
-                </div>
-                <p
-                  className="text-[10px] font-medium truncate"
-                  style={{ color: 'var(--lux-text-muted)' }}
-                >
-                  {nft.name || `${COLLECTION_LABELS[nft.collection] || nft.collection} #${nft.tokenId}`}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {dashData.nfts.length > 6 && (
-            <div className="text-center mt-4">
-              <Link
-                to="/collections"
-                className="inline-block px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-all"
-                style={{
-                  color: 'var(--lux-text-muted)',
-                  border: '1px solid var(--lux-border)',
-                  background: 'var(--lux-surface)',
-                }}
+        <div className="min-w-0">
+          <span className="gma-caption">GM · Signed in</span>
+          <h1 className="gm-identity__name">{dash.displayName}</h1>
+          <p className="gm-identity__wallet">{dash.hasName ? truncate(dash.wallet) : dash.wallet}</p>
+        </div>
+        <div className="gm-identity__actions">
+          {dash.runtimeClone ? (
+            <>
+              <a
+                href={runtimeUrl(dash.runtimeClone.tokenId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gma-btn gma-btn--primary"
               >
-                + {dashData.nfts.length - 6} more
+                Open in Runtime
+              </a>
+              <Link to="/collections" className="gma-btn">My collection</Link>
+            </>
+          ) : (
+            <Link to="/collections" className="gma-btn gma-btn--primary">My collection</Link>
+          )}
+          <Link to="/profile" className="gma-btn">Edit profile</Link>
+        </div>
+      </section>
+
+      {/* ── Holdings ── */}
+      <section aria-labelledby="gm-holdings-h">
+        <div className="gm-section__head">
+          <h2 id="gm-holdings-h" className="gma-caption">Holdings · {dash.totalNFTs} total</h2>
+        </div>
+        <div className="gm-holdings">
+          {dash.slugs.map((slug) => {
+            const count = dash.colls[slug] || 0;
+            const owned = dash.breakdown?.owned?.[slug] ?? count;
+            const delegated = dash.breakdown?.delegated?.[slug] ?? 0;
+            const body = (
+              <>
+                <span className="gma-caption">{COLLECTION_LABELS[slug]}</span>
+                <span className="gm-holding__count">{count}</span>
+                <span className="gm-holding__split">
+                  <b>{owned}</b> owned{delegated > 0 ? ` · ${delegated} delegated` : ''}
+                </span>
+              </>
+            );
+            return count > 0 ? (
+              <Link key={slug} to={`/collections?c=${slug}`} className="gma-trait gm-holding">
+                {body}
               </Link>
-            </div>
+            ) : (
+              <div key={slug} className="gma-trait gm-holding" style={{ opacity: 0.55 }}>
+                {body}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── Your clones ── */}
+      <section aria-labelledby="gm-clones-h">
+        <div className="gm-section__head">
+          <h2 id="gm-clones-h" className="gma-caption">Your characters · {dash.nfts.length} · CloneX open in Runtime</h2>
+          {dash.nfts.length > 0 && (
+            <Link to="/collections" className="gm-section__link">View all</Link>
           )}
         </div>
-      )}
+        {dash.nfts.length > 0 ? (
+          <div className="gm-strip">
+            {dash.nfts.slice(0, 6).map((nft) => {
+              const label = nft.name || `${COLLECTION_LABELS[nft.collection] || nft.collection} #${nft.tokenId}`;
+              const inRuntime = opensInRuntime(nft);
+              const body = (
+                <>
+                  <div className="gm-clone__frame">
+                    {nft.image ? (
+                      <img src={nft.image} alt={label} loading="lazy" />
+                    ) : (
+                      <DNAIcon width={24} height={24} />
+                    )}
+                    {inRuntime && <span className="gm-clone__go">Runtime ↗</span>}
+                  </div>
+                  <p className="gm-clone__label">
+                    {nft.ownership === 'owned' ? <i>● </i> : null}
+                    {label}
+                  </p>
+                </>
+              );
+              // CloneX open straight into Runtime; Animus open in the collection view.
+              return inRuntime ? (
+                <a
+                  key={`${nft.contract}-${nft.tokenId}`}
+                  href={runtimeUrl(nft.tokenId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="gm-clone"
+                  aria-label={`Open ${label} in Runtime`}
+                >
+                  {body}
+                </a>
+              ) : (
+                <Link
+                  key={`${nft.contract}-${nft.tokenId}`}
+                  to={`/collections?id=${encodeURIComponent(`${nft.contract}-${nft.tokenId}`)}`}
+                  className="gm-clone"
+                >
+                  {body}
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="gma-panel gm-empty">
+            <span>No CloneX or Animus found for this wallet or its delegated vaults yet.</span>
+            <button type="button" className="gma-btn" onClick={() => refreshSession()} disabled={isLoading}>
+              {isLoading ? 'Checking…' : 'Check again'}
+            </button>
+          </div>
+        )}
+      </section>
 
-      {/* ── Ecosystem Apps ── */}
-      <div className="max-w-3xl mx-auto">
-        <div style={{ height: '1px', background: 'var(--lux-border)', marginBottom: '2rem' }} />
-        <h3
-          className="text-sm font-semibold uppercase tracking-widest mb-6"
-          style={{ color: 'var(--lux-text-muted)' }}
-        >
-          ECOSYSTEM APPS
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <AppCard
-            title="GM Portal"
-            description="Check in daily, earn GM points"
-            href="https://gm.clonex.wtf"
-          />
-          <AppCard
-            title="CloneX Market"
-            description="Browse and trade CloneX NFTs"
-            href="https://www.clonex.wtf/market"
-          />
-          <AppCard
-            title="Community"
-            description="Join the CloneX community"
-            href="https://discord.gg/clonex"
-          />
+      {/* ── Ecosystem ── */}
+      <section aria-labelledby="gm-apps-h">
+        <div className="gm-section__head">
+          <h2 id="gm-apps-h" className="gma-caption">Take your clone into</h2>
         </div>
-      </div>
+        <div className="gm-apps">
+          {ECOSYSTEM_APPS.map((app) => (
+            <a
+              key={app.name}
+              href={app.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="gma-panel gm-app"
+            >
+              <span className="gma-caption">{app.kicker}</span>
+              <span className="gm-app__name">{app.name}</span>
+              <span className="gm-app__desc">{app.description}</span>
+              <span className="gm-app__cta">{app.cta}</span>
+            </a>
+          ))}
+        </div>
+      </section>
 
-      {/* ── Session Footer ── */}
-      <div className="max-w-3xl mx-auto pt-4" style={{ borderTop: '1px solid var(--lux-border)' }}>
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] font-mono" style={{ color: 'var(--lux-text-muted)', opacity: 0.5 }}>
-            {dashData.wallet.slice(0, 6)}...{dashData.wallet.slice(-4)} · Authenticated
-          </p>
-          <button
-            onClick={() => refreshSession()}
-            disabled={isLoading}
-            className="text-[10px] font-semibold uppercase tracking-wider transition-colors"
-            style={{ color: 'var(--lux-text-muted)', opacity: isLoading ? 0.3 : 0.6 }}
-          >
-            {isLoading ? 'Refreshing...' : 'Refresh'}
-          </button>
-        </div>
-      </div>
+      {/* ── Session ── */}
+      <footer className="gm-footnote">
+        <span>{truncate(dash.wallet)} · Session active</span>
+        <button type="button" onClick={() => refreshSession()} disabled={isLoading}>
+          {isLoading ? 'Refreshing…' : 'Refresh holdings'}
+        </button>
+      </footer>
     </div>
   );
 };
-
-/* ── Collection Count Card ── */
-const CollectionCard: React.FC<{
-  label: string;
-  count: number;
-  owned?: number;
-  delegated?: number;
-}> = ({ label, count, owned, delegated }) => (
-  <div
-    className="rounded-xl p-4 text-center transition-all hover:shadow-sm"
-    style={{
-      background: 'var(--lux-surface)',
-      border: '1px solid var(--lux-border)',
-    }}
-  >
-    <p
-      className="text-4xl font-light tracking-tight mb-1"
-      style={{ color: 'var(--lux-text)' }}
-    >
-      {count}
-    </p>
-    <p
-      className="text-[10px] font-semibold uppercase tracking-widest mb-1"
-      style={{ color: 'var(--lux-text-muted)' }}
-    >
-      {label}
-    </p>
-    {owned !== undefined && delegated !== undefined && (
-      <p
-        className="text-[10px]"
-        style={{ color: 'var(--lux-text-muted)', opacity: 0.6 }}
-      >
-        {owned} owned · {delegated} delegated
-      </p>
-    )}
-  </div>
-);
-
-/* ── Ecosystem App Card ── */
-const AppCard: React.FC<{
-  title: string;
-  description: string;
-  href: string;
-}> = ({ title, description, href }) => (
-  <a
-    href={href}
-    target={href.startsWith('http') ? '_blank' : undefined}
-    rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
-    className="block rounded-xl p-5 transition-all hover:shadow-sm group"
-    style={{
-      background: 'var(--lux-surface)',
-      border: '1px solid var(--lux-border)',
-    }}
-  >
-    <h4
-      className="text-sm font-semibold mb-1 group-hover:opacity-80 transition-opacity"
-      style={{ color: 'var(--lux-text)' }}
-    >
-      {title}
-    </h4>
-    <p className="text-xs" style={{ color: 'var(--lux-text-muted)' }}>
-      {description}
-    </p>
-  </a>
-);
 
 export default ProductionNFTDashboard;

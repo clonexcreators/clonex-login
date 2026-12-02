@@ -5,6 +5,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useGmAuth } from '../../hooks/useGmAuth';
 import LoginModal from '../../embed/LoginModal';
 import { DNAIcon } from '../../embed/assets/dnaIcon';
+import { OPEN_LOGIN_MODAL_EVENT } from '../../embed/types';
 
 interface SignInButtonProps {
   routes?: { profile?: string; collections?: string; home?: string };
@@ -36,6 +37,14 @@ export const SignInButton: React.FC<SignInButtonProps> = ({ routes = {}, onNavig
     updateAnchorPosition();
     setIsModalOpen(true);
   }, [updateAnchorPosition]);
+
+  // Page CTAs (guest landing, OAuth return) open this same popover via the
+  // shared 'clonex:openLoginModal' event, as on www.clonex.wtf.
+  useEffect(() => {
+    const onOpen = () => openModal();
+    window.addEventListener(OPEN_LOGIN_MODAL_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_LOGIN_MODAL_EVENT, onOpen);
+  }, [openModal]);
 
   const avatarUrl = user?.avatar?.url || null;
   const displayName = user?.displayName

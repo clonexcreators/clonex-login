@@ -1,6 +1,8 @@
 /* Preload fonts with proper display strategy */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap');
+/* Phoenix editorial type, shared with www.clonex.wtf */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap');
 
 /* Shared Luxury Baseline — canonical tokens + cove backgrounds */
 /* Loaded from API CDN; fallbacks in dna.css if fetch fails */
@@ -11,6 +13,10 @@
 
 /* CloneX DNA Theme System — gm-login layer */
 @import './theme/dna.css';
+
+/* GM account skin (same file as www.clonex.wtf styles/phoenix-account.css) + signed-in ink stage */
+@import './theme/phoenix-account.css';
+@import './theme/gm-stage.css';
 
 /* Tailwind directives */
 @tailwind base;

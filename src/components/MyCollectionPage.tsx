@@ -9,6 +9,8 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect, lazy, Suspense } from 'react';
 import { useGmAuth } from '../hooks/useGmAuth';
 import { DNAIcon } from '../embed/assets/dnaIcon';
+import { useSearchParams } from 'react-router-dom';
+import { runtimeUrl, opensInRuntime } from '../utils/runtime';
 import type { NFTItem } from '../embed/types';
 
 /* ── Types ── */
@@ -391,90 +393,49 @@ const CharacterInfoPanel: React.FC<{
         </div>
       )}
 
-      {/* 6. CTA buttons — View on OpenSea + Character Profile */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button
-          className="pointer-events-auto inline-flex items-center gap-2 px-5 py-2 text-[10px] font-semibold uppercase tracking-[0.15em] transition-all"
-          style={{
-            color: 'var(--lux-text, #333)',
-            background: 'transparent',
-            border: '1px solid rgba(0,0,0,0.12)',
-            borderRadius: '2px',
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.background = 'rgba(0,0,0,0.04)';
-            e.currentTarget.style.borderColor = 'rgba(0,0,0,0.25)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.background = 'transparent';
-            e.currentTarget.style.borderColor = 'rgba(0,0,0,0.12)';
-          }}
-          onClick={() => {
-            window.open(`https://opensea.io/assets/ethereum/${item.contract}/${item.tokenId}`, '_blank');
-          }}
-        >
-          View on OpenSea
-          <svg className="w-3 h-3" style={{ opacity: 0.35 }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M17 7H7M17 7v10" />
-          </svg>
-        </button>
+      {/* 6. Actions — Runtime first (CloneX), then edit, registry, market */}
+      <div className="gm-char-actions">
+        {opensInRuntime(item) && (
+          <a
+            className="pointer-events-auto gma-btn gma-btn--primary"
+            href={runtimeUrl(item.tokenId)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open in Runtime ↗
+          </a>
+        )}
 
         {/* Edit the token's character profile (owner only; checked server-side) */}
         {(item.collection === 'clonex' || item.collection === 'animus') && onEditProfile && (
           <button
-            className="pointer-events-auto inline-flex items-center gap-2 px-5 py-2 text-[10px] font-semibold uppercase tracking-[0.15em] transition-all"
-            style={{
-              color: '#fff',
-              background: 'var(--lux-accent, #e85d3a)',
-              border: '1px solid var(--lux-accent, #e85d3a)',
-              borderRadius: '2px',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.filter = 'brightness(1.1)';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.filter = 'none';
-              e.currentTarget.style.transform = 'none';
-            }}
+            type="button"
+            className={`pointer-events-auto gma-btn${opensInRuntime(item) ? '' : ' gma-btn--primary'}`}
             onClick={() => onEditProfile(item)}
           >
-            <svg className="w-3 h-3" style={{ opacity: 0.8 }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-            </svg>
-            Edit Profile
+            Edit character
           </button>
         )}
 
-        {/* Public character profile on GRO */}
+        {/* Public character record on GRO */}
         {(item.collection === 'clonex' || item.collection === 'animus') && (
-          <button
-            className="pointer-events-auto inline-flex items-center gap-2 px-5 py-2 text-[10px] font-semibold uppercase tracking-[0.15em] transition-all"
-            style={{
-              color: 'var(--lux-text, #333)',
-              background: 'transparent',
-              border: '1px solid rgba(0,0,0,0.12)',
-              borderRadius: '2px',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.background = 'rgba(0,0,0,0.04)';
-              e.currentTarget.style.borderColor = 'rgba(0,0,0,0.25)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.background = 'transparent';
-              e.currentTarget.style.borderColor = 'rgba(0,0,0,0.12)';
-            }}
-            onClick={() => {
-              window.open(`https://gro.clonex.wtf/nft/${item.contract}/${item.tokenId}`, '_blank');
-            }}
+          <a
+            className="pointer-events-auto gm-char-actions__link"
+            href={`https://gro.clonex.wtf/nft/${item.contract}/${item.tokenId}`}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            View Profile
-            <svg className="w-3 h-3" style={{ opacity: 0.35 }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M17 7H7M17 7v10" />
-            </svg>
-          </button>
+            GRO record ↗
+          </a>
         )}
+        <a
+          className="pointer-events-auto gm-char-actions__link"
+          href={`https://opensea.io/assets/ethereum/${item.contract}/${item.tokenId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          OpenSea ↗
+        </a>
       </div>
     </div>
   );
@@ -504,8 +465,8 @@ const HeroBackground: React.FC<{
 
   return (
     <>
-      {/* Clean white background — no gradient, no box */}
-      <div className="absolute inset-0" style={{ background: '#fafafa' }} />
+      {/* Stage background — light by default, ink spotlight on the signed-in stage (gm-stage.css) */}
+      <div className="absolute inset-0 gm-hero-bg" style={{ background: '#fafafa' }} />
 
       {/* Featured character — right side, shifted up toward top */}
       <div
@@ -520,7 +481,7 @@ const HeroBackground: React.FC<{
           <img
             src={heroImage}
             alt={item.name}
-            className="object-contain"
+            className="object-contain gm-hero-img"
             style={{
               width: '100%',
               height: '85%',
@@ -760,9 +721,17 @@ const EmptyState: React.FC<{
 
 export const MyCollectionPage: React.FC = () => {
   const { nftData, user, isLoading, refreshSession } = useGmAuth();
-  const [collectionFilter, setCollectionFilter] = useState<FilterType>('all');
-  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>('all');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Deep links from the account home: ?c=<collection>&o=<owned|delegated>&id=<contract-tokenId>
+  const [searchParams] = useSearchParams();
+  const [collectionFilter, setCollectionFilter] = useState<FilterType>(() => {
+    const c = searchParams.get('c');
+    return c && ['clonex', 'animus', 'animus_eggs', 'clonex_vials'].includes(c) ? (c as FilterType) : 'all';
+  });
+  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>(() => {
+    const o = searchParams.get('o');
+    return o === 'owned' || o === 'delegated' ? o : 'all';
+  });
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('id'));
   const [editingItem, setEditingItem] = useState<NormalizedItem | null>(null);
 
   const nfts = nftData?.nfts || [];
@@ -859,7 +828,7 @@ export const MyCollectionPage: React.FC = () => {
   }
 
   return (
-    <div className="relative" style={{ minHeight: 'calc(100vh - 72px)', margin: '0 -1.5rem' }}>
+    <div className="relative gm-collection-fill" style={{ minHeight: 'calc(100vh - 72px)', margin: '0 -1.5rem' }}>
 
       {/* ── Full-bleed Hero Background ── */}
       <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
@@ -867,7 +836,7 @@ export const MyCollectionPage: React.FC = () => {
       </div>
 
       {/* ── Content layers ── */}
-      <div className="relative flex flex-col px-6 sm:px-8" style={{ zIndex: 1, height: 'calc(100vh - 72px)' }}>
+      <div className="relative flex flex-col px-6 sm:px-8 gm-collection-fill" style={{ zIndex: 1, height: 'calc(100vh - 72px)' }}>
 
         {/* Page header — minimal */}
         <div className="pt-5 pb-3 flex-shrink-0">

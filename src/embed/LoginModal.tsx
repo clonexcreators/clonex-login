@@ -490,35 +490,52 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
         {/* ── CONNECTED STATE ── */}
         {modalState === 'connected' && wallet && (
           <div className="ulm-body ulm-body--connected">
-            {/* Identity */}
-            <p className="ulm-connected-name">
-              {profile?.displayName || truncateAddress(wallet)}
-            </p>
-            <p className="ulm-connected-wallet">{truncateAddress(wallet)}</p>
+            {/* Identity: PFP, name (or address), wallet, session time */}
+            <div className="ulm-identity">
+              <div className="ulm-avatar-wrap">
+                {profile?.avatar ? (
+                  <img src={profile.avatar} alt="" className="ulm-avatar" />
+                ) : (
+                  <span className="ulm-avatar ulm-avatar--placeholder" aria-hidden="true">
+                    <DNAIcon width={22} height={22} />
+                  </span>
+                )}
+              </div>
+              <div className="ulm-identity__text">
+                <p className="ulm-connected-name">
+                  {profile?.displayName || truncateAddress(wallet)}
+                </p>
+                <p className="ulm-connected-wallet">{truncateAddress(wallet)}</p>
+                {sessionTimestamp && (
+                  <p className="ulm-session-ts">Session verified {sessionTimestamp}</p>
+                )}
+              </div>
+            </div>
 
-            {/* Session verified timestamp */}
-            {sessionTimestamp && (
-              <p className="ulm-session-ts">Session verified {sessionTimestamp}</p>
-            )}
-
-            {/* NFT Holdings — compact text summary */}
+            {/* NFT Holdings — one box per collection, owned / delegated split */}
             {totalNfts > 0 && (
               <div className="ulm-holdings-compact">
                 <p className="ulm-holdings-compact__total">
                   {totalNfts} NFTs Verified
                 </p>
-                {(['clonex', 'animus'] as const).map((col) => {
-                  const total = collections[col] || 0;
-                  if (total === 0) return null;
-                  const owned = collectionsBreakdown?.owned?.[col] ?? total;
-                  const delegated = collectionsBreakdown?.delegated?.[col] ?? 0;
-                  const label = col === 'clonex' ? 'CloneX' : 'Animus';
-                  return (
-                    <p key={col} className="ulm-holdings-compact__line">
-                      {label} {total} &middot; {owned} Owned{delegated > 0 ? ` \u00B7 ${delegated} Delegated` : ''}
-                    </p>
-                  );
-                })}
+                <div className="ulm-holdings-grid">
+                  {(['clonex', 'animus'] as const).map((col) => {
+                    const total = collections[col] || 0;
+                    if (total === 0) return null;
+                    const owned = collectionsBreakdown?.owned?.[col] ?? total;
+                    const delegated = collectionsBreakdown?.delegated?.[col] ?? 0;
+                    const label = col === 'clonex' ? 'CloneX' : 'Animus';
+                    return (
+                      <div key={col} className="ulm-holding">
+                        <span className="ulm-holding__label">{label}</span>
+                        <span className="ulm-holding__count">{total}</span>
+                        <span className="ulm-holdings-compact__line">
+                          {owned} Owned{delegated > 0 ? ` \u00B7 ${delegated} Delegated` : ''}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -550,6 +567,13 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
                       <rect x="3" y="14" width="7" height="7" />
                     </svg>
                     My Collection
+                  </a>
+                  <a href="https://v2.clonex.wtf" className="ulm-menu-item">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                      <path d="M12 2l9 5v10l-9 5-9-5V7z" />
+                      <path d="M12 22V12M21 7l-9 5-9-5" />
+                    </svg>
+                    Runtime
                   </a>
                   <a href="https://gm.clonex.wtf" className="ulm-menu-item">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
