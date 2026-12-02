@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom';
 import { useGmAuth } from '../hooks/useGmAuth';
 import { DNAIcon } from '../embed/assets/dnaIcon';
 import { runtimeUrl, opensInRuntime } from '../utils/runtime';
+import { itemName } from '../utils/nftLabel';
 
 const COLLECTION_LABELS: Record<string, string> = {
   clonex: 'CloneX',
@@ -168,7 +169,7 @@ export const ProductionNFTDashboard: React.FC = () => {
         {dash.nfts.length > 0 ? (
           <div className="gm-strip">
             {dash.nfts.slice(0, 6).map((nft) => {
-              const label = nft.name || `${COLLECTION_LABELS[nft.collection] || nft.collection} #${nft.tokenId}`;
+              const label = itemName(nft);
               const inRuntime = opensInRuntime(nft);
               const body = (
                 <>

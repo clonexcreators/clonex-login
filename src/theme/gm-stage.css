@@ -1012,3 +1012,53 @@ html[data-gm-stage='ink'] .gm-embed :is(.text-blue-600, .text-blue-700, .text-bl
 html[data-gm-stage='ink'] .gm-embed :is(h3, h4, .font-bold.text-sm) {
   font-family: var(--gma-font-display);
 }
+
+/* ── Collection: stacked layout below 1024px ──
+   The side hero is absolutely placed at 55% width, which only clears the
+   440px info panel on wide screens. Below that the character moves into
+   the flow above its details and the page scrolls normally. */
+.gm-hero-inline { display: none; }
+
+@media (max-width: 1023px) {
+  .gm-hero-side { display: none !important; }
+
+  html .gm-collection-fill.gm-collection-fill.gm-collection-fill {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .gm-collection-info {
+    flex: none !important;
+    overflow: visible !important;
+  }
+
+  .gm-hero-inline {
+    display: flex;
+    justify-content: center;
+    margin: 0.25rem 0 1rem;
+  }
+  .gm-hero-inline img {
+    width: 100%;
+    max-width: 420px;
+    max-height: 58vh;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    border-radius: 16px;
+    background: var(--gma-ink-raised, #15161a);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+}
+@media (max-width: 1023px) {
+  .gm-hero-inline__empty {
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    max-height: 58vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: var(--gma-ink-raised, #15161a);
+    color: var(--gma-muted);
+    opacity: 0.6;
+  }
+}

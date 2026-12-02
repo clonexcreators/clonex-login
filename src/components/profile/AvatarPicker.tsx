@@ -7,6 +7,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { avatarService, AvatarOption, NFTAvatar } from '../../services/avatarService';
+import { itemName } from '../../utils/nftLabel';
 
 interface AvatarPickerProps {
   isOpen: boolean;
@@ -194,7 +195,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                           <div className="absolute bottom-0 left-0 right-0 p-3">
                             <p className="text-white text-xs font-semibold truncate">
-                              {avatar.nft.displayName || avatar.nft.name || `#${avatar.nft.tokenId}`}
+                              {avatar.nft.displayName || itemName(avatar.nft)}
                             </p>
                             <p className="text-white/80 text-xs capitalize">
                               {avatar.nft.collection}
@@ -240,7 +241,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
                       />
                       <div className="flex-1">
                         <h4 className="font-semibold text-gray-900">
-                          {previewNFT.displayName || previewNFT.name || `#${previewNFT.tokenId}`}
+                          {previewNFT.displayName || itemName(previewNFT)}
                         </h4>
                         <p className="text-sm text-[var(--lux-text-muted)] capitalize">
                           {previewNFT.collection} • {previewNFT.ownershipType}

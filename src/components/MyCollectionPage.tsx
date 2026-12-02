@@ -11,6 +11,7 @@ import { useGmAuth } from '../hooks/useGmAuth';
 import { DNAIcon } from '../embed/assets/dnaIcon';
 import { useSearchParams } from 'react-router-dom';
 import { runtimeUrl, opensInRuntime } from '../utils/runtime';
+import { itemName, itemNumber, itemShortLabel } from '../utils/nftLabel';
 import type { NFTItem } from '../embed/types';
 
 /* ── Types ── */
@@ -101,7 +102,7 @@ function generateDescription(item: NormalizedItem): string {
     const type = traits.find(t => t.label.toLowerCase() === 'type')?.value;
     if (dna) return `A ${dna} DNA clone from the CloneX collection.`;
     if (type) return `A ${type} type clone from the CloneX collection.`;
-    return `Clone #${item.tokenId} from the CloneX collection.`;
+    return `${item.name} from the CloneX collection.`;
   }
 
   // Animus
@@ -117,7 +118,7 @@ function generateDescription(item: NormalizedItem): string {
   if (parts.length > 0) {
     return `${parts.join(' · ')} Animus character.`;
   }
-  return `Animus #${item.tokenId} from the Animus collection.`;
+  return `${item.name} from the Animus collection.`;
 }
 
 /* ── Normalize NFT → NormalizedItem ── */
@@ -125,7 +126,7 @@ function generateDescription(item: NormalizedItem): string {
 function normalizeItem(nft: NFTItem): NormalizedItem {
   const collectionLabel = COLLECTION_LABELS[nft.collection] || nft.collection;
   const isCloneX = nft.collection === 'clonex';
-  const name = nft.name || `${collectionLabel} #${nft.tokenId}`;
+  const name = itemName(nft);
 
   const traits: NormalizedTrait[] = [];
   let dnaType: string | undefined;
@@ -313,17 +314,20 @@ const CharacterInfoPanel: React.FC<{
         )}
       </div>
 
-      {/* 3. Token ID + DNA type label */}
+      {/* 3. DNA type label. The clone is known by its CloneX # (the name);
+             the token id only appears when the name carries no number. */}
       <div className="flex items-center gap-2 mb-3">
-        <span
-          className="text-[11px] font-medium"
-          style={{ color: 'var(--lux-text-muted, #888)', letterSpacing: '0.02em' }}
-        >
-          Token #{item.tokenId}
-        </span>
+        {!itemNumber(item.name) && (
+          <span
+            className="text-[11px] font-medium"
+            style={{ color: 'var(--lux-text-muted, #888)', letterSpacing: '0.02em' }}
+          >
+            Token {item.tokenId}
+          </span>
+        )}
         {dnaLabel && (
           <>
-            <span style={{ color: 'var(--lux-text-muted)', opacity: 0.3 }}>·</span>
+            {!itemNumber(item.name) && <span style={{ color: 'var(--lux-text-muted)', opacity: 0.3 }}>·</span>}
             <span
               className="inline-block px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em]"
               style={{
@@ -441,6 +445,26 @@ const CharacterInfoPanel: React.FC<{
   );
 };
 
+/* ── Small-screen hero: full image, then the thumbnail, then the DNA mark ── */
+const HeroInline: React.FC<{ item: NormalizedItem }> = ({ item }) => {
+  const sources = [item.imageFull, item.image].filter(
+    (src, i, all): src is string => Boolean(src) && all.indexOf(src) === i,
+  );
+  const [index, setIndex] = useState(0);
+  const src = sources[index];
+  return (
+    <div className="gm-hero-inline" aria-hidden="true">
+      {src ? (
+        <img src={src} alt="" onError={() => setIndex((i) => i + 1)} />
+      ) : (
+        <div className="gm-hero-inline__empty">
+          <DNAIcon width={64} height={64} />
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ── Hero Background Layer (clean, no gradient/box — just character image) ── */
 const HeroBackground: React.FC<{
   item: NormalizedItem;
@@ -470,7 +494,7 @@ const HeroBackground: React.FC<{
 
       {/* Featured character — right side, shifted up toward top */}
       <div
-        className="absolute right-0 top-0 bottom-0 flex items-start justify-center transition-opacity duration-600 pointer-events-none"
+        className="gm-hero-side absolute right-0 top-0 bottom-0 flex items-start justify-center transition-opacity duration-600 pointer-events-none"
         style={{
           width: '55%',
           paddingTop: '24px',
@@ -489,6 +513,10 @@ const HeroBackground: React.FC<{
               filter: 'drop-shadow(0 24px 60px rgba(0,0,0,0.15))',
             }}
             onLoad={() => setImageLoaded(true)}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (item.image && img.src !== item.image) img.src = item.image;
+            }}
           />
         )}
         {!heroImage && (
@@ -632,7 +660,7 @@ const CollectionCarousel: React.FC<{
                     color: isActive ? 'var(--lux-text, #333)' : 'var(--lux-text-muted, #999)',
                   }}
                 >
-                  #{item.tokenId}
+                  {itemShortLabel(item)}
                 </span>
                 <span
                   className="text-[8px] uppercase tracking-wider block truncate"
@@ -836,7 +864,7 @@ export const MyCollectionPage: React.FC = () => {
       </div>
 
       {/* ── Content layers ── */}
-      <div className="relative flex flex-col px-6 sm:px-8 gm-collection-fill" style={{ zIndex: 1, height: 'calc(100vh - 72px)' }}>
+      <div className="relative flex flex-col px-6 sm:px-8 gm-collection-fill gm-collection-layer" style={{ zIndex: 1, height: 'calc(100vh - 72px)' }}>
 
         {/* Page header — minimal */}
         <div className="pt-5 pb-3 flex-shrink-0">
@@ -878,8 +906,11 @@ export const MyCollectionPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Small screens: the character sits in the flow above its details (gm-stage.css) */}
+        <HeroInline key={selectedItem.id} item={selectedItem} />
+
         {/* Character info panel — scrollable middle zone */}
-        <div className="pt-1 pb-4 pointer-events-none flex-1 min-h-0 overflow-y-auto">
+        <div className="pt-1 pb-4 pointer-events-none flex-1 min-h-0 overflow-y-auto gm-collection-info">
           <CharacterInfoPanel item={selectedItem} onEditProfile={setEditingItem} />
         </div>
 
