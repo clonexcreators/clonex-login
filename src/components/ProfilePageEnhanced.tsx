@@ -23,6 +23,7 @@ import { SocialConnections } from './profile/SocialConnections'
 import { WarmDelegation } from './profile/WarmDelegation'
 import { avatarService, NFTAvatar } from '../services/avatarService'
 import { runtimeUrl, CLONEX_CONTRACT } from '../utils/runtime'
+import { itemName } from '../utils/nftLabel'
 
 const API = 'https://api.clonex.wtf'
 
@@ -324,9 +325,16 @@ export const ProfilePage: React.FC = () => {
   }))
 
   const pfp = profile.avatar
+  // The PFP record only has the token id; take the clone's name from holdings.
+  const pfpName = (d: { contract: string; tokenId: string; collection: string }) => {
+    const held = nftData?.nfts?.find(
+      (n) => n.contract?.toLowerCase() === d.contract?.toLowerCase() && String(n.tokenId) === String(d.tokenId),
+    )
+    return itemName({ name: held?.name, collection: d.collection, tokenId: d.tokenId })
+  }
   const pfpLabel =
     pfp.type === 'nft' && pfp.nftDetails
-      ? `${pfp.nftDetails.collection} #${pfp.nftDetails.tokenId}`
+      ? pfpName(pfp.nftDetails)
       : pfp.type === 'uploaded'
         ? 'Uploaded image'
         : 'No PFP set'

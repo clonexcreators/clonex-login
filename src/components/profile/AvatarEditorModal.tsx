@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { avatarService, AvatarOption, NFTAvatar } from '../../services/avatarService';
+import { itemName } from '../../utils/nftLabel';
 
 interface AvatarEditorModalProps {
   isOpen: boolean;
@@ -292,7 +293,7 @@ export const AvatarEditorModal: React.FC<AvatarEditorModalProps> = ({
                           {/* Collection badge */}
                           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-2">
                             <p className="text-white text-[10px] font-bold truncate">
-                              {avatar.nft.collection} #{avatar.nft.tokenId}
+                              {itemName(avatar.nft)}
                             </p>
                           </div>
                           {/* Selection checkmark */}
@@ -317,7 +318,7 @@ export const AvatarEditorModal: React.FC<AvatarEditorModalProps> = ({
                           className="w-16 h-16 rounded-full object-cover border border-[var(--lux-border)]"
                         />
                         <div className="flex-1">
-                          <p className="font-bold text-black">{previewNFT.collection} #{previewNFT.tokenId}</p>
+                          <p className="font-bold text-black">{itemName(previewNFT)}</p>
                           <p className="text-sm text-[var(--lux-text-muted)]">
                             {previewNFT.ownershipType === 'delegated' ? 'Delegated NFT' : 'Owned NFT'}
                           </p>

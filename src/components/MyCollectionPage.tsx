@@ -11,6 +11,7 @@ import { useGmAuth } from '../hooks/useGmAuth';
 import { DNAIcon } from '../embed/assets/dnaIcon';
 import { useSearchParams } from 'react-router-dom';
 import { runtimeUrl, opensInRuntime } from '../utils/runtime';
+import { itemName, itemNumber, itemShortLabel } from '../utils/nftLabel';
 import type { NFTItem } from '../embed/types';
 
 /* ── Types ── */
@@ -101,7 +102,7 @@ function generateDescription(item: NormalizedItem): string {
     const type = traits.find(t => t.label.toLowerCase() === 'type')?.value;
     if (dna) return `A ${dna} DNA clone from the CloneX collection.`;
     if (type) return `A ${type} type clone from the CloneX collection.`;
-    return `Clone #${item.tokenId} from the CloneX collection.`;
+    return `${item.name} from the CloneX collection.`;
   }
 
   // Animus
@@ -117,7 +118,7 @@ function generateDescription(item: NormalizedItem): string {
   if (parts.length > 0) {
     return `${parts.join(' · ')} Animus character.`;
   }
-  return `Animus #${item.tokenId} from the Animus collection.`;
+  return `${item.name} from the Animus collection.`;
 }
 
 /* ── Normalize NFT → NormalizedItem ── */
@@ -125,7 +126,7 @@ function generateDescription(item: NormalizedItem): string {
 function normalizeItem(nft: NFTItem): NormalizedItem {
   const collectionLabel = COLLECTION_LABELS[nft.collection] || nft.collection;
   const isCloneX = nft.collection === 'clonex';
-  const name = nft.name || `${collectionLabel} #${nft.tokenId}`;
+  const name = itemName(nft);
 
   const traits: NormalizedTrait[] = [];
   let dnaType: string | undefined;
@@ -313,17 +314,20 @@ const CharacterInfoPanel: React.FC<{
         )}
       </div>
 
-      {/* 3. Token ID + DNA type label */}
+      {/* 3. DNA type label. The clone is known by its CloneX # (the name);
+             the token id only appears when the name carries no number. */}
       <div className="flex items-center gap-2 mb-3">
-        <span
-          className="text-[11px] font-medium"
-          style={{ color: 'var(--lux-text-muted, #888)', letterSpacing: '0.02em' }}
-        >
-          Token #{item.tokenId}
-        </span>
+        {!itemNumber(item.name) && (
+          <span
+            className="text-[11px] font-medium"
+            style={{ color: 'var(--lux-text-muted, #888)', letterSpacing: '0.02em' }}
+          >
+            Token {item.tokenId}
+          </span>
+        )}
         {dnaLabel && (
           <>
-            <span style={{ color: 'var(--lux-text-muted)', opacity: 0.3 }}>·</span>
+            {!itemNumber(item.name) && <span style={{ color: 'var(--lux-text-muted)', opacity: 0.3 }}>·</span>}
             <span
               className="inline-block px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em]"
               style={{
@@ -656,7 +660,7 @@ const CollectionCarousel: React.FC<{
                     color: isActive ? 'var(--lux-text, #333)' : 'var(--lux-text-muted, #999)',
                   }}
                 >
-                  #{item.tokenId}
+                  {itemShortLabel(item)}
                 </span>
                 <span
                   className="text-[8px] uppercase tracking-wider block truncate"
