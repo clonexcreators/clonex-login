@@ -441,6 +441,26 @@ const CharacterInfoPanel: React.FC<{
   );
 };
 
+/* ── Small-screen hero: full image, then the thumbnail, then the DNA mark ── */
+const HeroInline: React.FC<{ item: NormalizedItem }> = ({ item }) => {
+  const sources = [item.imageFull, item.image].filter(
+    (src, i, all): src is string => Boolean(src) && all.indexOf(src) === i,
+  );
+  const [index, setIndex] = useState(0);
+  const src = sources[index];
+  return (
+    <div className="gm-hero-inline" aria-hidden="true">
+      {src ? (
+        <img src={src} alt="" onError={() => setIndex((i) => i + 1)} />
+      ) : (
+        <div className="gm-hero-inline__empty">
+          <DNAIcon width={64} height={64} />
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ── Hero Background Layer (clean, no gradient/box — just character image) ── */
 const HeroBackground: React.FC<{
   item: NormalizedItem;
@@ -489,6 +509,10 @@ const HeroBackground: React.FC<{
               filter: 'drop-shadow(0 24px 60px rgba(0,0,0,0.15))',
             }}
             onLoad={() => setImageLoaded(true)}
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (item.image && img.src !== item.image) img.src = item.image;
+            }}
           />
         )}
         {!heroImage && (
@@ -879,15 +903,7 @@ export const MyCollectionPage: React.FC = () => {
         </div>
 
         {/* Small screens: the character sits in the flow above its details (gm-stage.css) */}
-        {(selectedItem.imageFull || selectedItem.image) && (
-          <div className="gm-hero-inline" aria-hidden="true">
-            <img
-              key={selectedItem.id}
-              src={selectedItem.imageFull || selectedItem.image || ''}
-              alt=""
-            />
-          </div>
-        )}
+        <HeroInline key={selectedItem.id} item={selectedItem} />
 
         {/* Character info panel — scrollable middle zone */}
         <div className="pt-1 pb-4 pointer-events-none flex-1 min-h-0 overflow-y-auto gm-collection-info">

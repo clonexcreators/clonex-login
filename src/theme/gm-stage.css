@@ -1047,3 +1047,18 @@ html[data-gm-stage='ink'] .gm-embed :is(h3, h4, .font-bold.text-sm) {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
   }
 }
+@media (max-width: 1023px) {
+  .gm-hero-inline__empty {
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    max-height: 58vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: var(--gma-ink-raised, #15161a);
+    color: var(--gma-muted);
+    opacity: 0.6;
+  }
+}
