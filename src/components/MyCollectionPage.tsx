@@ -470,7 +470,7 @@ const HeroBackground: React.FC<{
 
       {/* Featured character — right side, shifted up toward top */}
       <div
-        className="absolute right-0 top-0 bottom-0 flex items-start justify-center transition-opacity duration-600 pointer-events-none"
+        className="gm-hero-side absolute right-0 top-0 bottom-0 flex items-start justify-center transition-opacity duration-600 pointer-events-none"
         style={{
           width: '55%',
           paddingTop: '24px',
@@ -836,7 +836,7 @@ export const MyCollectionPage: React.FC = () => {
       </div>
 
       {/* ── Content layers ── */}
-      <div className="relative flex flex-col px-6 sm:px-8 gm-collection-fill" style={{ zIndex: 1, height: 'calc(100vh - 72px)' }}>
+      <div className="relative flex flex-col px-6 sm:px-8 gm-collection-fill gm-collection-layer" style={{ zIndex: 1, height: 'calc(100vh - 72px)' }}>
 
         {/* Page header — minimal */}
         <div className="pt-5 pb-3 flex-shrink-0">
@@ -878,8 +878,19 @@ export const MyCollectionPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Small screens: the character sits in the flow above its details (gm-stage.css) */}
+        {(selectedItem.imageFull || selectedItem.image) && (
+          <div className="gm-hero-inline" aria-hidden="true">
+            <img
+              key={selectedItem.id}
+              src={selectedItem.imageFull || selectedItem.image || ''}
+              alt=""
+            />
+          </div>
+        )}
+
         {/* Character info panel — scrollable middle zone */}
-        <div className="pt-1 pb-4 pointer-events-none flex-1 min-h-0 overflow-y-auto">
+        <div className="pt-1 pb-4 pointer-events-none flex-1 min-h-0 overflow-y-auto gm-collection-info">
           <CharacterInfoPanel item={selectedItem} onEditProfile={setEditingItem} />
         </div>
 
