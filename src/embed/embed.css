@@ -464,3 +464,27 @@
     max-width: calc(100vw - 1rem);
   }
 }
+
+/* ── Wallet list (one button per installed wallet) ── */
+.ulm-wallets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.ulm-btn--wallet {
+  justify-content: flex-start;
+  text-align: left;
+}
+.ulm-btn--wallet span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ulm-wallet-icon { width: 20px; height: 20px; border-radius: 5px; flex: none; }
+.ulm-wallet-last {
+  font-style: normal;
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin-left: auto;
+}

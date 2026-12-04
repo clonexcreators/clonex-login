@@ -445,3 +445,7 @@
   .ulm-modal { border-radius: var(--gma-radius-lg); }
   .ulm-modal--dropdown { margin: 3.75rem 0.5rem 0; max-width: calc(100vw - 1rem); }
 }
+
+/* Wallet picker (one row per installed wallet) */
+.ulm-wallets { gap: 8px; }
+.ulm-btn--wallet { justify-content: flex-start; padding-left: 14px; }
