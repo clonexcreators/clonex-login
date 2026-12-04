@@ -117,7 +117,7 @@ export async function discoverWallets(waitMs = 250): Promise<WalletOption[]> {
   window.dispatchEvent(new Event('eip6963:requestProvider'));
   await new Promise((r) => setTimeout(r, waitMs));
 
-  const list = [...announced.values()];
+  const list = Array.from(announced.values());
   const known = new Set(list.map((w) => w.provider));
   const eth = window.ethereum as (EthereumProvider & { providers?: EthereumProvider[] }) | undefined;
   const legacy = eth ? (Array.isArray(eth.providers) && eth.providers.length ? eth.providers : [eth]) : [];
