@@ -15,7 +15,9 @@
 // Rules:
 //   - NO wallet provider calls on mount or in useEffect
 //   - All eth_ calls only fire on explicit button click
-//   - Uses getInjectedProvider() — no evmAsk or wallet selector libraries
+//   - Lists every installed browser wallet (EIP-6963 via discoverWallets()) so people with several
+//     extensions pick the one they want instead of whichever grabbed window.ethereum; falls back to
+//     getInjectedProvider() — no evmAsk or wallet selector libraries
 //   - 20s timeout on wallet connect prevents stuck spinner
 //   - User rejection (4001) shows friendly message + retry
 //   - Missing wallet shows install link
@@ -25,7 +27,8 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useEmbedAuth, useEmbedConfig } from './AuthProvider';
 import { CloneXEmbedClient } from './apiClient';
-import { getInjectedProvider, getWalletConnectProvider } from './provider';
+import { getInjectedProvider, getWalletConnectProvider, discoverWallets, getLastWalletKey, rememberLastWallet, walletKey } from './provider';
+import type { WalletOption } from './provider';
 import { DNAIcon } from './assets/dnaIcon';
 import type { LoginModalState, ErrorInfo, NonceResponse, EthereumProvider } from './types';
 
@@ -53,11 +56,23 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
     [apiBase],
   );
 
-  // Detect if injected wallet is available (for idle state button layout)
-  const hasInjectedWallet = useMemo(() => {
-    const result = getInjectedProvider();
-    return !!result.provider;
-  }, []);
+  // Installed browser wallets, discovered when the modal opens (no wallet requests are made).
+  const [wallets, setWallets] = useState<WalletOption[]>([]);
+  const [walletsLoaded, setWalletsLoaded] = useState(false);
+  const lastWalletRef = useRef<WalletOption | null>(null);
+  const usedWalletConnectRef = useRef(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    discoverWallets().then((list) => {
+      if (!alive) return;
+      setWallets(list);
+      setWalletsLoaded(true);
+    });
+    return () => { alive = false; };
+  }, [isOpen]);
+  const lastKey = isOpen ? getLastWalletKey() : null;
+  const hasInjectedWallet = wallets.length > 0 || (!walletsLoaded && !!getInjectedProvider().provider);
 
   // WalletConnect is available if config provides a projectId
   const wcConfig = embedConfig?.walletConnect;
@@ -93,6 +108,8 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
     setErrorInfo(null);
     setConnectedAddress(null);
     providerRef.current = null;
+    lastWalletRef.current = null;
+    usedWalletConnectRef.current = false;
   }, [clearConnectTimeout]);
 
   // ── Close handler: always resets state ──
@@ -144,12 +161,15 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
     [clearConnectTimeout],
   );
 
-  // ── STEP 1: Connect wallet using getInjectedProvider ──
-  const connectWallet = useCallback(async () => {
+  // ── STEP 1: Connect the wallet the user picked (or the default injected one) ──
+  const connectWallet = useCallback(async (choice?: WalletOption) => {
     setModalState('connect_wallet');
     setErrorInfo(null);
 
-    const result = getInjectedProvider();
+    usedWalletConnectRef.current = false;
+    const picked = choice ?? lastWalletRef.current;
+    if (choice) lastWalletRef.current = choice;
+    const result = picked ? { provider: picked.provider, name: picked.name } : getInjectedProvider();
 
     if (!result.provider) {
       setError(
@@ -215,6 +235,7 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
 
     setModalState('connect_wallet');
     setErrorInfo(null);
+    usedWalletConnectRef.current = true;
 
     try {
       const result = await getWalletConnectProvider(wcConfig);
@@ -319,6 +340,9 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
       if (!mountedRef.current) return;
 
       if (success) {
+        // Offer this wallet first next time.
+        if (usedWalletConnectRef.current) rememberLastWallet('walletconnect');
+        else if (lastWalletRef.current) rememberLastWallet(lastWalletRef.current);
         setModalState('connected');
         setErrorInfo(null);
       } else {
@@ -333,10 +357,19 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
     setErrorInfo(null);
     if (connectedAddress) {
       requestSignature(connectedAddress);
+    } else if (usedWalletConnectRef.current) {
+      connectViaWalletConnect();
     } else {
       connectWallet();
     }
-  }, [connectedAddress, requestSignature, connectWallet]);
+  }, [connectedAddress, requestSignature, connectWallet, connectViaWalletConnect]);
+
+  const walletIcon = (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="M16 12h.01" />
+    </svg>
+  );
 
   // ── Disconnect ──
   const handleDisconnect = useCallback(async () => {
@@ -398,24 +431,41 @@ export default function LoginModal({ isOpen, onClose, apiBase, position = 'cente
             {/* Layout depends on available providers */}
             {hasInjectedWallet ? (
               <>
-                {/* Primary: injected wallet */}
-                <button className="ulm-btn ulm-btn--primary" onClick={connectWallet}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <path d="M16 12h.01" />
-                  </svg>
-                  Connect Wallet
-                </button>
-                {/* Secondary: WalletConnect (if configured) */}
+                {wallets.length > 0 ? (
+                  /* One button per installed wallet, so the user chooses (e.g. Coinbase over OKX) */
+                  <div className="ulm-wallets" role="list" aria-label="Choose a wallet">
+                    {wallets.map((w) => (
+                      <button
+                        key={w.id}
+                        role="listitem"
+                        className="ulm-btn ulm-btn--secondary ulm-btn--wallet"
+                        onClick={() => connectWallet(w)}
+                      >
+                        {w.icon ? <img src={w.icon} alt="" width={20} height={20} className="ulm-wallet-icon" /> : walletIcon}
+                        <span>{w.name}</span>
+                        {lastKey === walletKey(w) && <em className="ulm-wallet-last">Last used</em>}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <button className="ulm-btn ulm-btn--primary" onClick={() => connectWallet()}>
+                    {walletIcon}
+                    Connect Wallet
+                  </button>
+                )}
+                {/* WalletConnect (if configured): phone wallets and any wallet not listed above */}
                 {hasWalletConnect && (
                   <button className="ulm-btn ulm-btn--secondary" onClick={connectViaWalletConnect}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                       <path d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728M8.464 15.536a5 5 0 010-7.072m7.072 0a5 5 0 010 7.072M11 12a1 1 0 112 0 1 1 0 01-2 0" />
                     </svg>
                     WalletConnect
+                    {lastKey === 'walletconnect' && <em className="ulm-wallet-last">Last used</em>}
                   </button>
                 )}
-                <p className="ulm-hint">MetaMask, Rabby, or any injected wallet</p>
+                <p className="ulm-hint">
+                  {wallets.length > 1 ? 'Pick the wallet that holds your clones or your delegated vault' : 'MetaMask, Coinbase, Rabby, OKX or any browser wallet'}
+                </p>
               </>
             ) : (
               <>

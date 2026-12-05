@@ -9,7 +9,8 @@ export default defineConfig({
       // Your existing shims
       'use-sync-external-store/with-selector': path.resolve(__dirname, 'src/shims/use-sync-external-store-with-selector.js'),
       'react-use/lib/useLocalStorage': path.resolve(__dirname, 'src/shims/useLocalStorage.js'),
-      'events': path.resolve(__dirname, 'src/shims/events.js'),
+      // No 'events' alias: the hand-written shim had no removeListener(), so WalletConnect's relay
+      // subscribe never resolved and the QR stayed blank. The real 'events' package works in browsers.
       'mitt': path.resolve(__dirname, 'src/shims/mitt.js'),
       'pino/browser': path.resolve(__dirname, 'src/shims/pino-browser.js'),
       
